@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AI 聖經">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>AI 聖經</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0 auto;max-width:680px;font:18px/1.7 -apple-system,sans-serif;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;background:Canvas;padding:calc(8px + env(safe-area-inset-top)) 0 8px;display:flex;gap:8px;flex-wrap:wrap}
+select,button{font-family:inherit;font-size:16px;padding:6px 10px;border:1px solid GrayText;border-radius:8px;background:Canvas;color:CanvasText}
+small{color:GrayText;display:block}
+.v{padding:6px 0;cursor:pointer}
+.v sup{color:GrayText;margin-right:4px}
+.box{border-left:3px solid #b08d57;padding-left:12px;margin:4px 0 14px;font-size:16px}
+.box h3{font-size:15px;margin:8px 0 2px}
+.box p{margin:0;white-space:pre-wrap}
+</style>
+<header>
+  <select id="book" aria-label="書卷"></select>
+  <select id="chap" aria-label="章"></select>
+  <button id="key" hidden>API 金鑰</button>
+</header>
+<main id="text"></main>
+<small>經文：信望愛 FHL和合本。解經由 AI 生成，可能有錯。AI 功能限 18 歲以上使用，請勿輸入個人資料。</small>
+<script type="module">
+import {firebaseConfig, recaptchaSiteKey} from './config.js';
+const MODEL = 'gemini-3.5-flash-lite';
+const NAMES = '創世記 出埃及記 利未記 民數記 申命記 約書亞記 士師記 路得記 撒母耳記上 撒母耳記下 列王紀上 列王紀下 歷代志上 歷代志下 以斯拉記 尼希米記 以斯帖記 約伯記 詩篇 箴言 傳道書 雅歌 以賽亞書 耶利米書 耶利米哀歌 以西結書 但以理書 何西阿書 約珥書 阿摩司書 俄巴底亞書 約拿書 彌迦書 那鴻書 哈巴谷書 西番雅書 哈該書 撒迦利亞書 瑪拉基書 馬太福音 馬可福音 路加福音 約翰福音 使徒行傳 羅馬書 哥林多前書 哥林多後書 加拉太書 以弗所書 腓立比書 歌羅西書 帖撒羅尼迦前書 帖撒羅尼迦後書 提摩太前書 提摩太後書 提多書 腓利門書 希伯來書 雅各書 彼得前書 彼得後書 約翰一書 約翰二書 約翰三書 猶大書 啟示錄'.split(' '), ABBR = '創 出 利 民 申 書 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 詩 箴 傳 歌 賽 耶 哀 結 但 何 珥 摩 俄 拿 彌 鴻 哈 番 該 亞 瑪 太 可 路 約 徒 羅 林前 林後 加 弗 腓 西 帖前 帖後 提前 提後 多 門 來 雅 彼前 彼後 約一 約二 約三 猶 啟'.split(' '), CHAPS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+const BACKUP = `亞伯拉罕的後裔，大衛的子孫，耶穌基督的家譜：
+亞伯拉罕生以撒；以撒生雅各；雅各生猶大和他的弟兄；
+猶大從她瑪氏生法勒斯和謝拉；法勒斯生希斯崙；希斯崙生亞蘭；
+亞蘭生亞米拿達；亞米拿達生拿順；拿順生撒門；
+撒門從喇合氏生波阿斯；波阿斯從路得氏生俄備得；俄備得生耶西；
+耶西生大衛王。大衛從烏利亞的妻子生所羅門；
+所羅門生羅波安；羅波安生亞比雅；亞比雅生亞撒；
+亞撒生約沙法；約沙法生約蘭；約蘭生烏西亞；
+烏西亞生約坦；約坦生亞哈斯；亞哈斯生希西家；
+希西家生瑪拿西；瑪拿西生亞們；亞們生約西亞；
+百姓被遷到巴比倫的時候，約西亞生耶哥尼雅和他的弟兄。
+遷到巴比倫之後，耶哥尼雅生撒拉鐵；撒拉鐵生所羅巴伯；
+所羅巴伯生亞比玉；亞比玉生以利亞敬；以利亞敬生亞所；
+亞所生撒督；撒督生亞金；亞金生以律；
+以律生以利亞撒；以利亞撒生馬但；馬但生雅各；
+雅各生約瑟，就是馬利亞的丈夫。那稱為基督的耶穌是從馬利亞生的。
+這樣，從亞伯拉罕到大衛共有十四代；從大衛到遷至巴比倫的時候也有十四代；從遷至巴比倫的時候到基督又有十四代。
+耶穌基督降生的事記在下面：他母親馬利亞已經許配了約瑟，還沒有迎娶，馬利亞就從聖靈懷了孕。
+她丈夫約瑟是個義人，不願意明明地羞辱她，想要暗暗地把她休了。
+正思念這事的時候，有主的使者向他夢中顯現，說：「大衛的子孫約瑟，不要怕！只管娶過你的妻子馬利亞來，因她所懷的孕是從聖靈來的。
+她將要生一個兒子，你要給他起名叫耶穌，因他要將自己的百姓從罪惡裡救出來。」
+這一切的事成就是要應驗主藉先知所說的話，
+說：「必有童女懷孕生子；人要稱他的名為以馬內利。」（以馬內利翻出來就是「神與我們同在」。）
+約瑟醒了，起來，就遵著主使者的吩咐把妻子娶過來；
+只是沒有和她同房，等她生了兒子，就給他起名叫耶穌。`;
+const $ = id => document.getElementById(id);
+const local = {get: k => { try { return localStorage.getItem(k) || '' } catch { return '' } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} }};
+
+// IndexedDB：存經文與看過的解經
+const opening = new Promise((ok, no) => {
+  const r = indexedDB.open('ai-bible', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+async function store(mode, fn) {
+  const d = await opening;
+  return new Promise((ok, no) => {
+    const t = d.transaction('kv', mode), r = fn(t.objectStore('kv'));
+    t.oncomplete = () => ok(r.result); t.onerror = () => no(t.error);
+  });
+}
+const load = k => store('readonly', s => s.get(k)).catch(() => undefined);
+const save = (k, v) => store('readwrite', s => s.put(v, k)).catch(() => {});
+
+// AI：有 Firebase 設定就用共用模式，否則各自貼金鑰（測試用）
+let fbModel;
+async function firebaseModel() {
+  if (fbModel) return fbModel;
+  const v = 'https://www.gstatic.com/firebasejs/13.5.1/';
+  const [{initializeApp}, check, ai] = await Promise.all(['app', 'app-check', 'ai'].map(n => import(v + 'firebase-' + n + '.js')));
+  const app = initializeApp(firebaseConfig);
+  check.initializeAppCheck(app, {provider: new check.ReCaptchaEnterpriseProvider(recaptchaSiteKey), isTokenAutoRefreshEnabled: true});
+  return fbModel = ai.getGenerativeModel(ai.getAI(app, {backend: new ai.GoogleAIBackend()}),
+    {model: MODEL, generationConfig: {responseMimeType: 'application/json'}});
+}
+function askKey() {
+  const k = prompt('貼上 Gemini API 金鑰（只存在這台裝置）', local.get('gkey'));
+  if (k !== null) local.set('gkey', k.trim());
+}
+async function ask(text) {
+  if (firebaseConfig) return (await (await firebaseModel()).generateContent(text)).response.text();
+  if (!local.get('gkey')) askKey();
+  if (!local.get('gkey')) throw new Error('尚未設定 API 金鑰');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': local.get('gkey')},
+    body: JSON.stringify({contents: [{parts: [{text}]}], generationConfig: {responseMimeType: 'application/json'}})
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(r.status + ' ' + (data.error?.message || ''));
+  return data.candidates[0].content.parts.map(p => p.text || '').join('');
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function render(box, a, again) {
+  box.replaceChildren(el('small', 'AI 生成，請對照聖經查證'));
+  for (const [k, title] of [['meaning', '經文意思'], ['background', '背景'], ['words', '字詞'], ['application', '應用']])
+    if (a[k]) box.append(el('h3', title), el('p', String(a[k])));
+  const b = el('button', '重新詢問'); b.onclick = again; box.append(b);
+  box.dataset.done = 1;
+}
+async function explain(ctx, n, t, box, fresh) {
+  if (box.dataset.busy) return;
+  box.dataset.busy = 1;
+  const key = `ai:${ctx.book}:${ctx.chap}:${n}`, again = () => explain(ctx, n, t, box, true);
+  const old = await load(key);
+  if (old && !fresh) render(box, old, again);
+  else {
+    box.replaceChildren(el('p', '解經中…'));
+    try {
+      const all = ctx.verses.map(v => v[0] + ' ' + v[1]).join('\n');
+      const raw = await ask(`你是謹慎的聖經解經助手。以下是${NAMES[ctx.book - 1]}第${ctx.chap}章（和合本）：\n${all}\n\n請解釋第${n}節：「${t}」\n以繁體中文回答。依上下文解經；不確定或學者看法不同之處要明說，不要編造原文字義或出處。\n只回傳 JSON 物件，欄位為字串：meaning（經文意思）、background（歷史背景）、words（重要字詞）、application（生活應用）。`);
+      const a = JSON.parse(raw);
+      await save(key, a); render(box, a, again);
+    } catch (e) {
+      const msg = /429/.test(e.message) ? '免費額度暫時用完，請稍後再試' : e.message;
+      if (old) render(box, old, again); else box.replaceChildren();
+      box.append(el('p', '解經失敗：' + msg));
+      if (!old) { const b = el('button', '再試一次'); b.onclick = again; box.append(b) }
+    }
+  }
+  delete box.dataset.busy;
+}
+function row(ctx, [n, t]) {
+  const div = el('div'), p = el('div', '', 'v'), box = el('div', '', 'box');
+  p.append(el('sup', n), t); box.hidden = true;
+  p.onclick = () => { box.hidden = !box.hidden; if (!box.hidden && !box.dataset.done) explain(ctx, n, t, box) };
+  div.append(p, box);
+  return div;
+}
+let seq = 0;
+async function show() {
+  const book = +$('book').value, chap = +$('chap').value, mine = ++seq;
+  local.set('pos', book + ':' + chap);
+  $('text').replaceChildren(el('p', '經文載入中…'));
+  let verses = await load(`v:${book}:${chap}`);
+  if (!verses) try {
+    const q = new URLSearchParams({chineses: ABBR[book - 1], chap, version: 'unv', gb: 0});
+    const r = await fetch('https://bible.fhl.net/json/qb.php?' + q, {signal: AbortSignal.timeout(10000)});
+    verses = (await r.json()).record.map(x => [+x.sec, x.bible_text]);
+    if (!verses.length) throw 0;
+    await save(`v:${book}:${chap}`, verses);
+  } catch {
+    verses = book == 40 && chap == 1 ? BACKUP.split('\n').map((t, i) => [i + 1, t]) : null;
+  }
+  if (mine != seq) return;
+  $('text').replaceChildren(...(verses ? verses.map(v => row({book, chap, verses}, v)) : [el('p', '經文下載失敗，請檢查網路後重新選擇章節。')]));
+  scrollTo(0, 0);
+}
+function chapters(want) {
+  const total = CHAPS[$('book').value - 1];
+  $('chap').replaceChildren(...Array.from({length: total}, (_, i) => new Option(`第 ${i + 1} 章`, i + 1)));
+  if (want >= 1 && want <= total) $('chap').value = want;
+  show();
+}
+$('book').replaceChildren(...NAMES.map((n, i) => new Option(n, i + 1)));
+const [b0, c0] = (local.get('pos') || '40:1').split(':');
+$('book').value = b0;
+$('book').onchange = () => chapters(1);
+$('chap').onchange = show;
+$('key').hidden = !!firebaseConfig;
+$('key').onclick = askKey;
+chapters(+c0);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</html>
