@@ -8,23 +8,57 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>AI 聖經</title>
 <style>
-:root{color-scheme:light dark}
-body{margin:0 auto;max-width:680px;font:18px/1.7 -apple-system,sans-serif;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;background:Canvas;padding:calc(8px + env(safe-area-inset-top)) 0 8px;display:flex;gap:8px;flex-wrap:wrap}
-select,button{font-family:inherit;font-size:16px;padding:6px 10px;border:1px solid GrayText;border-radius:8px;background:Canvas;color:CanvasText}
-small{color:GrayText;display:block}
-.v{padding:6px 0;cursor:pointer}
-.v sup{color:GrayText;margin-right:4px}
-.box{border-left:3px solid #b08d57;padding-left:12px;margin:4px 0 14px;font-size:16px}
-.box h3{font-size:15px;margin:8px 0 2px}
+:root{color-scheme:light;--o:#ffa100;--r:#dc3545;--ink:#212529}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1140px;background:#fff;color:var(--ink);font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;padding:0 14px calc(90px + env(safe-area-inset-bottom))}
+button,input{font:inherit;font-size:16px;border-radius:5px;background:#fff;color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--o)}
+button:disabled{opacity:.4}
+.solid{background:var(--o);color:#fff;padding:6px 14px}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:3px solid var(--o);padding:calc(8px + env(safe-area-inset-top)) 0 8px;display:flex;gap:8px;align-items:center}
+header strong{flex:1;color:var(--o);font-size:19px}
+header button{padding:4px 10px}
+small{color:#6c757d;display:block;margin-top:24px}
+.cols{display:grid;gap:20px}
+@media(min-width:860px){.cols{grid-template-columns:2fr 1fr}}
+.search{display:flex;margin:16px 0}
+.search input{flex:1;max-width:320px;min-width:0;padding:10px 14px;border:1px solid #ced4da;border-radius:5px 0 0 5px}
+.search button{color:#e09000;border-radius:0 5px 5px 0;padding:0 16px}
+.bar{background:var(--o);color:#fff;font-size:22px;padding:10px 14px;margin:16px 0}
+.books{display:flex;flex-wrap:wrap;gap:12px}
+.books button{border-color:var(--r);color:var(--r);padding:10px 16px;min-width:54px}
+.books button.on{background:var(--r);color:#fff}
+h3.group{color:var(--o);font-size:20px;font-weight:400;margin:14px 0 6px}
+h1{color:var(--o);font-size:30px;margin:20px 0 10px}
+.label{color:var(--o);font-size:21px}
+.chaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px}
+.chaps button{border-radius:0;color:var(--o);font-weight:700;font-size:20px;height:48px;padding:0}
+.chaps button.on{background:var(--o);color:#fff}
+.around{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;margin:16px 0;color:#666}
+.verse{border-bottom:1px solid #dee2e6;font-size:var(--size,18px)}
+.v{display:flex;gap:18px;padding:12px 8px;cursor:pointer}
+.v b{color:var(--r);min-width:3.2em;flex:none}
+.ai{margin:0 8px 12px;background:var(--o);color:#fff;padding:6px 16px}
+.box{border-left:4px solid var(--o);background:#fff8ec;padding:10px 14px;margin:0 8px 14px;font-size:.92em}
+.box h3{font-size:1em;color:#b36f00;margin:8px 0 2px}
 .box p{margin:0;white-space:pre-wrap}
+.box small{margin:0}
+.box button{padding:4px 12px;margin-top:8px}
+#top{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:24px}
+nav{display:flex;justify-content:space-between;margin:20px 0}
+[hidden]{display:none!important}
 </style>
 <header>
-  <select id="book" aria-label="書卷"></select>
-  <select id="chap" aria-label="章"></select>
-  <button id="key" hidden>API 金鑰</button>
+  <strong>線上聖經</strong>
+  <button id="menu">目錄</button>
+  <button id="smaller" aria-label="縮小字體">A−</button>
+  <button id="bigger" aria-label="放大字體">A+</button>
+  <button id="key" hidden>金鑰</button>
 </header>
+
 <main id="text"></main>
+<nav id="pager"><button id="prev" class="solid">‹ 上一章</button><button id="next" class="solid">下一章 ›</button></nav>
+<button id="top" class="solid" aria-label="回到頂端">︽</button>
 <small>經文：信望愛 FHL和合本。解經由 AI 生成，可能有錯。AI 功能限 18 歲以上使用，請勿輸入個人資料。</small>
 <script type="module">
 import {firebaseConfig, recaptchaSiteKey} from './config.js';
@@ -138,17 +172,27 @@ async function explain(ctx, n, t, box, fresh) {
   delete box.dataset.busy;
 }
 function row(ctx, [n, t]) {
-  const div = el('div'), p = el('div', '', 'v'), box = el('div', '', 'box');
-  p.append(el('sup', n), t); box.hidden = true;
-  p.onclick = () => { box.hidden = !box.hidden; if (!box.hidden && !box.dataset.done) explain(ctx, n, t, box) };
-  div.append(p, box);
+  const div = el('div', '', 'verse'), p = el('div', '', 'v'), btn = el('button', 'AI 解經', 'ai'), box = el('div', '', 'box');
+  div.id = 'v' + n;
+  p.append(el('b', ctx.chap + ':' + n), el('span', t)); btn.hidden = box.hidden = true;
+  p.onclick = () => {
+    if (!box.hidden) box.hidden = btn.hidden = true;
+    else btn.hidden = !btn.hidden;
+  };
+  btn.onclick = () => { btn.hidden = true; box.hidden = false; explain(ctx, n, t, box) };
+  div.append(p, btn, box);
   return div;
 }
 let seq = 0;
-async function show() {
-  const book = +$('book').value, chap = +$('chap').value, mine = ++seq;
+async function show(focus) {
+  const {book, chap} = pos, mine = ++seq;
   local.set('pos', book + ':' + chap);
-  $('text').replaceChildren(el('p', '經文載入中…'));
+  $('pager').hidden = false;
+  $('prev').disabled = book == 1 && chap == 1;
+  $('next').disabled = book == 66 && chap == CHAPS[65];
+  const head = [el('h1', `🔖 ${NAMES[book - 1]}　第${chap}章`), el('div', '章節快速選擇：', 'label'), chapterGrid(book), around(book)];
+  $('text').replaceChildren(...head, el('p', '經文載入中…'));
+  scrollTo(0, 0);
   let verses = await load(`v:${book}:${chap}`);
   if (!verses) try {
     const q = new URLSearchParams({chineses: ABBR[book - 1], chap, version: 'unv', gb: 0});
@@ -160,23 +204,98 @@ async function show() {
     verses = book == 40 && chap == 1 ? BACKUP.split('\n').map((t, i) => [i + 1, t]) : null;
   }
   if (mine != seq) return;
-  $('text').replaceChildren(...(verses ? verses.map(v => row({book, chap, verses}, v)) : [el('p', '經文下載失敗，請檢查網路後重新選擇章節。')]));
-  scrollTo(0, 0);
+  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row({book, chap, verses}, v)) : [el('p', '經文下載失敗，請檢查網路後重新選擇章節。')]));
+  if (focus) $('v' + focus)?.scrollIntoView({block: 'center'});
 }
-function chapters(want) {
-  const total = CHAPS[$('book').value - 1];
-  $('chap').replaceChildren(...Array.from({length: total}, (_, i) => new Option(`第 ${i + 1} 章`, i + 1)));
-  if (want >= 1 && want <= total) $('chap').value = want;
-  show();
+const GROUPS = [['摩西五經', 1, 5], ['歷史', 6, 17], ['詩歌', 18, 22], ['大先知書', 23, 27], ['小先知書', 28, 39],
+  ['歷史.四福音', 40, 43], ['歷史', 44, 44], ['保羅書信', 45, 57], ['一般書信', 58, 65], ['異象', 66, 66]];
+function button(label, click, cls) {
+  const b = el('button', label, cls); b.onclick = click; return b;
 }
-$('book').replaceChildren(...NAMES.map((n, i) => new Option(n, i + 1)));
+function books(from, to, short) {
+  const g = el('div', '', 'books');
+  for (let b = from; b <= to; b++) {
+    const x = button(short ? ABBR[b - 1] : NAMES[b - 1], () => { pos = {book: b, chap: 1}; show() }, b == pos.book ? 'on' : '');
+    if (short) x.setAttribute('aria-label', NAMES[b - 1] + '（快速）');
+    g.append(x);
+  }
+  return g;
+}
+function chapterGrid(book) {
+  const g = el('div', '', 'chaps');
+  for (let c = 1; c <= CHAPS[book - 1]; c++) g.append(button(String(c), () => { pos = {book, chap: c}; show() }, c == pos.chap ? 'on' : ''));
+  return g;
+}
+function around(book) {
+  const d = el('div', '', 'around');
+  d.append(el('span', '上下篇聖經查閱：'));
+  for (const [b, mark] of [[book - 1, '⏮ '], [book + 1, '⏭ ']])
+    if (NAMES[b - 1]) d.append(button(mark + NAMES[b - 1], () => { pos = {book: b, chap: 1}; show() }, 'solid'));
+  d.append(button('📚 回到目錄', contents, 'solid'));
+  return d;
+}
+function page(nodes) {
+  seq++;
+  $('pager').hidden = true;
+  $('text').replaceChildren(...nodes); scrollTo(0, 0);
+}
+function searchForm(value = '') {
+  const f = el('form', '', 'search'), i = el('input');
+  i.type = 'search'; i.placeholder = '搜尋…'; i.value = value; i.setAttribute('aria-label', '搜尋經文');
+  f.append(i, el('button', '搜尋聖經'));
+  f.onsubmit = e => { e.preventDefault(); if (i.value.trim()) search(i.value.trim()) };
+  return f;
+}
+function contents() {
+  const cols = el('div', '', 'cols'), main = el('div'), side = el('div');
+  main.append(searchForm(), el('div', '📘 新約聖經：', 'bar'), books(40, 66), el('div', '📘 舊約聖經：', 'bar'), books(1, 39));
+  side.append(el('div', '🏷 快速導覽', 'bar'), ...GROUPS.flatMap(([name, from, to]) => [el('h3', name + '：', 'group'), books(from, to, true)]));
+  cols.append(main, side);
+  page([cols]);
+}
+async function search(q) {
+  page([searchForm(q), el('p', '搜尋中…')]);
+  const mine = seq;
+  try {
+    const query = new URLSearchParams({VERSION: 'unv', q, orig: 0, RANGE: 0, limit: 100, gb: 0});
+    const r = await fetch('https://bible.fhl.net/json/se.php?' + query, {signal: AbortSignal.timeout(15000)});
+    const hits = (await r.json()).record.filter(x => ABBR.includes(x.chineses));
+    if (mine != seq) return;
+    const rows = hits.map(x => {
+      const d = el('div', '', 'verse'), p = el('div', '', 'v');
+      p.append(el('b', `${x.chineses} ${x.chap}:${x.sec}`), el('span', x.bible_text));
+      p.onclick = () => { pos = {book: ABBR.indexOf(x.chineses) + 1, chap: +x.chap}; show(+x.sec) };
+      d.append(p); return d;
+    });
+    page([searchForm(q), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文'), ...rows]);
+  } catch {
+    if (mine == seq) page([searchForm(q), el('p', '搜尋失敗，請檢查網路後再試。')]);
+  }
+}
+function step(d) {
+  let {book, chap} = pos;
+  chap += d;
+  if (chap < 1) chap = CHAPS[--book - 1];
+  else if (chap > CHAPS[book - 1]) { book++; chap = 1 }
+  pos = {book, chap}; show();
+}
+let size = +local.get('size') || 18;
+function resize(d) {
+  size = Math.min(30, Math.max(14, size + d));
+  $('text').style.setProperty('--size', size + 'px'); local.set('size', size);
+}
 const [b0, c0] = (local.get('pos') || '40:1').split(':');
-$('book').value = b0;
-$('book').onchange = () => chapters(1);
-$('chap').onchange = show;
+let pos = {book: +b0, chap: +c0};
+$('menu').onclick = contents;
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('top').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+$('smaller').onclick = () => resize(-2);
+$('bigger').onclick = () => resize(2);
+resize(0);
 $('key').hidden = !!firebaseConfig;
 $('key').onclick = askKey;
-chapters(+c0);
+show();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </html>
