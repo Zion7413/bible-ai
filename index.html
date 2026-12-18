@@ -126,7 +126,7 @@ body.selecting #bar{display:none}
 </nav>
 <small id="credit"></small>
 <script type="module">
-import {firebaseConfig, recaptchaSiteKey} from './config.js';
+import {firebaseConfig, recaptchaSiteKey, workerUrl} from './config.js';
 // 依序嘗試；前一個忙線就換下一個
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 const NAMES = '創世記 出埃及記 利未記 民數記 申命記 約書亞記 士師記 路得記 撒母耳記上 撒母耳記下 列王紀上 列王紀下 歷代志上 歷代志下 以斯拉記 尼希米記 以斯帖記 約伯記 詩篇 箴言 傳道書 雅歌 以賽亞書 耶利米書 耶利米哀歌 以西結書 但以理書 何西阿書 約珥書 阿摩司書 俄巴底亞書 約拿書 彌迦書 那鴻書 哈巴谷書 西番雅書 哈該書 撒迦利亞書 瑪拉基書 馬太福音 馬可福音 路加福音 約翰福音 使徒行傳 羅馬書 哥林多前書 哥林多後書 加拉太書 以弗所書 腓立比書 歌羅西書 帖撒羅尼迦前書 帖撒羅尼迦後書 提摩太前書 提摩太後書 提多書 腓利門書 希伯來書 雅各書 彼得前書 彼得後書 約翰一書 約翰二書 約翰三書 猶大書 啟示錄'.split(' '), ABBR = '創 出 利 民 申 書 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 詩 箴 傳 歌 賽 耶 哀 結 但 何 珥 摩 俄 拿 彌 鴻 哈 番 該 亞 瑪 太 可 路 約 徒 羅 林前 林後 加 弗 腓 西 帖前 帖後 提前 提後 多 門 來 雅 彼前 彼後 約一 約二 約三 猶 啟'.split(' '), CHAPS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
@@ -189,25 +189,34 @@ async function firebaseModel(name) {
   return fb.ai.getGenerativeModel(fb.inst, {model: name, generationConfig: {responseMimeType: 'application/json'}});
 }
 function askKey() {
+  if (workerUrl) {
+    const k = prompt('輸入通行碼（向管理者索取，只存在這台裝置）', local.get('pass'));
+    if (k !== null) local.set('pass', k.trim());
+    return;
+  }
   const k = prompt('貼上 Gemini API 金鑰（只存在這台裝置）', local.get('gkey'));
   if (k !== null) local.set('gkey', k.trim());
 }
+const needKey = () => !firebaseConfig && !(workerUrl ? local.get('pass') : local.get('gkey'));
 const fail = (status, message) => Object.assign(new Error(message), {status});
 async function callOnce(model, text) {
   if (firebaseConfig) return (await (await firebaseModel(model)).generateContent(text)).response.text();
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST', signal: AbortSignal.timeout(40000),
-    headers: {'Content-Type': 'application/json', 'x-goog-api-key': local.get('gkey')},
-    body: JSON.stringify({contents: [{parts: [{text}]}], generationConfig: {responseMimeType: 'application/json'}})
-  });
+  const r = workerUrl
+    ? await fetch(workerUrl, {method: 'POST', signal: AbortSignal.timeout(40000), headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({model, text, code: local.get('pass')})})
+    : await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', signal: AbortSignal.timeout(40000),
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': local.get('gkey')},
+        body: JSON.stringify({contents: [{parts: [{text}]}], generationConfig: {responseMimeType: 'application/json'}})
+      });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw fail(r.status, data.error?.message || '');
   return data.candidates[0].content.parts.map(p => p.text || '').join('');
 }
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 async function ask(text, status) {
-  if (!firebaseConfig && !local.get('gkey')) askKey();
-  if (!firebaseConfig && !local.get('gkey')) throw new Error('尚未設定 API 金鑰');
+  if (needKey()) askKey();
+  if (needKey()) throw new Error(workerUrl ? '尚未輸入通行碼' : '尚未設定 API 金鑰');
   let last;
   for (const [i, model] of MODELS.entries()) {
     for (let t = 0; t < 2; t++) {
@@ -255,6 +264,7 @@ async function explain(ctx, n, t, box, fresh) {
       const code = e.status || e.customErrorData?.status;
       const msg = code == 503 || code == 500 ? 'Google AI 目前忙線（' + code + '），已重試並換過模型，請幾分鐘後再試'
         : code == 429 ? '免費額度已達上限（429），請稍後或明天再試'
+        : code == 502 ? '後台的 Gemini 金鑰有問題（502），請通知管理者'
         : [400, 401, 403].includes(code) ? '金鑰或設定有問題（' + code + '）：' + e.message
         : '連線失敗，請檢查網路（' + e.message + '）';
       if (old) render(box, old, again); else box.replaceChildren();
@@ -619,6 +629,7 @@ $('smaller').onclick = () => resize(-2);
 $('bigger').onclick = () => resize(2);
 resize(0);
 $('key').hidden = !!firebaseConfig;
+if (workerUrl) $('key').textContent = '輸入通行碼';
 $('key').onclick = askKey;
 show();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

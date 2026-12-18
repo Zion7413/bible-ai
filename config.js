@@ -3,3 +3,8 @@
 // 注意：不要把 Gemini API 金鑰寫在這個檔案。
 export const firebaseConfig = null;
 export const recaptchaSiteKey = '';
+
+// 使用 Cloudflare Worker（金鑰放後台）：貼上 Worker 網址，例如
+// export const workerUrl = 'https://ai-bible.你的子網域.workers.dev';
+// 留空則回到「每人自貼金鑰」模式。
+export const workerUrl = 'https://bible-ai.syshiu7413.workers.dev';
