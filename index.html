@@ -72,6 +72,35 @@ header .search button{padding:0 10px;white-space:nowrap;font-size:14px}
 .verse.marked{background:var(--soft)}
 details summary{cursor:pointer;margin:8px 0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#333;color:#fff;padding:6px 18px;border-radius:20px;z-index:4}
+.v{-webkit-touch-callout:none}
+@media(pointer:coarse){.v{-webkit-user-select:none;user-select:none}}
+.chk{display:none;flex:none;width:26px;height:26px;border:2.5px solid #6b7b76;border-radius:50%;margin-top:3px;position:relative}
+.selecting .chk{display:block}
+.merged{color:#8a8f98;font-style:italic}
+.verse.picked{background:rgba(255,161,0,.2)}
+.picked .chk{background:var(--o);border-color:var(--o)}
+.picked .chk::after{content:'✓';color:#fff;font-size:16px;position:absolute;inset:0;text-align:center;line-height:21px}
+.selecting .acts{display:none!important}
+body.selecting{padding-bottom:190px}
+body.selecting #bar{display:none}
+#selbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);border:3px solid #1f3b36;border-radius:22px;padding:14px;max-width:560px;margin:0 auto}
+.selhead{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
+.selhead button{border:0;background:none;color:var(--ink);padding:4px 8px}
+.pills{display:flex;gap:8px}
+.pills button{flex:1;background:#ef6b4f;color:#fff;border:0;border-radius:24px;padding:11px 4px;font-weight:700;font-size:15px}
+.pills button:disabled{opacity:.4}
+.pillink{flex:1;background:#ef6b4f;color:#fff;border-radius:24px;padding:11px 4px;font-weight:700;font-size:15px;text-align:center;text-decoration:none}
+.overlay{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--bg);color:var(--ink);border:3px solid #1f3b36;border-radius:22px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:700}
+.sheet .x{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:18px;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{border:2px solid #1f3b36;border-radius:16px;min-height:96px;position:relative;display:flex;align-items:flex-end;padding:10px;font-size:16px;font-weight:700;color:#1f2d2b;text-align:left}
+.tile i{font-style:normal;font-size:30px;position:absolute;top:8px;right:10px}
+.c0{background:#8ecfe9}.c1{background:#f0b13a}.c2{background:#ef6b4f;color:#fff}.c3{background:#bfe8d6}.c4{background:#f5eccb}
+.sheet img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+.sheet .hint{font-size:13px;color:#6c757d;margin:8px 0 12px}
+#toast{z-index:20}
 </style>
 <header>
   <button id="title" aria-label="選擇章節">線上聖經</button>
@@ -85,6 +114,10 @@ details summary{cursor:pointer;margin:8px 0}
 </div>
 <main id="text"></main>
 <div id="toast" role="status" hidden></div>
+<div id="selbar" hidden>
+  <div class="selhead"><span id="selcount"></span><button id="selcancel">取消</button></div>
+  <div class="pills"><button id="selcopy">📋 複製</button><button id="selshare">📤 分享</button><button id="selcard">🖼 圖卡</button></div>
+</div>
 <nav id="bar">
   <button id="prev">‹<br>上一章</button>
   <button id="menu">📚<br>目錄</button>
@@ -239,23 +272,157 @@ function toast(m) {
   $('toast').textContent = m; $('toast').hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 1800);
 }
+let sel = null, cur = null;
+const rowEls = {};
+const verLabel = v => VERSIONS.find(x => x[0] == v)[1];
+function ranges(nums) {
+  const out = [];
+  for (const n of nums) {
+    const last = out[out.length - 1];
+    if (last && last[1] == n - 1) last[1] = n; else out.push([n, n]);
+  }
+  return out.map(([x, y]) => x == y ? x : `${x}-${y}`).join(',');
+}
+const refOf = (ctx, nums) => `${NAMES[ctx.book - 1]} ${ctx.chap}:${ranges(nums)}`;
+function textOf(ctx, nums) {
+  const by = new Map(ctx.verses.map(v => [v[0], v[1]]));
+  const ref = `${refOf(ctx, nums)}（${verLabel(ctx.ver)}）`;
+  return nums.length == 1 ? `${by.get(nums[0])}\n${ref}` : nums.map(n => `${n} ${by.get(n)}`).join('\n') + '\n\n' + ref;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('已複製') } catch { toast('無法複製') }
+}
+async function shareText(ctx, nums) {
+  const text = textOf(ctx, nums);
+  if (!navigator.share) { await copyText(text); return toast('此瀏覽器不支援分享，已改為複製') }
+  try { await navigator.share({title: refOf(ctx, nums), text}) } catch (e) { if (e.name != 'AbortError') toast('無法開啟分享') }
+}
+
+// 通用視窗：剛打開時先忽略點擊，避免長按放開時誤觸
+function modal(nodes) {
+  const ov = el('div', '', 'overlay'), box = el('div', '', 'sheet');
+  box.append(...nodes); ov.append(box);
+  ov.style.pointerEvents = 'none'; setTimeout(() => ov.style.pointerEvents = '', 450);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target == ov) close() };
+  document.body.append(ov);
+  return close;
+}
+function openMenu(ctx, n, api) {
+  let close;
+  const top = el('div', '', 'top'), x = button('✕', () => close(), 'x');
+  x.setAttribute('aria-label', '關閉');
+  top.append(el('span', `${NAMES[ctx.book - 1]} · ${ctx.chap}:${n}`), x);
+  const tiles = el('div', '', 'tiles');
+  for (const [icon, label, fn, c] of [
+    ['🔖', api.saved() ? '取消收藏' : '收藏', api.toggle, 'c0'], ['📋', '複製', () => copyText(textOf(ctx, [n])), 'c1'],
+    ['✨', 'AI 解經', api.ai, 'c2'], ['📤', '分享', () => shareText(ctx, [n]), 'c3'], ['☑️', '選多節', () => selectStart(n), 'c4']]) {
+    const b = button(label, () => { close(); fn() }, 'tile ' + c);
+    b.append(el('i', icon)); tiles.append(b);
+  }
+  close = modal([top, tiles]);
+}
+
+// 選多節
+function selectStart(n) {
+  sel = new Set(n ? [n] : []);
+  document.body.classList.add('selecting'); $('text').classList.add('selecting');
+  $('panel').hidden = true; $('selbar').hidden = false; renderSel();
+}
+function selectEnd() {
+  if (!sel) return;
+  sel = null;
+  document.body.classList.remove('selecting'); $('text').classList.remove('selecting');
+  $('selbar').hidden = true;
+  for (const d of Object.values(rowEls)) d.classList.remove('picked');
+}
+function toggleSel(n) { sel.has(n) ? sel.delete(n) : sel.add(n); renderSel() }
+const picked = () => [...sel].sort((a, b) => a - b);
+function renderSel() {
+  for (const [n, d] of Object.entries(rowEls)) d.classList.toggle('picked', sel.has(+n));
+  $('selcount').textContent = `已選 ${sel.size} 節`;
+  for (const id of ['selcopy', 'selshare', 'selcard']) $(id).disabled = !sel.size;
+}
+$('selcancel').onclick = selectEnd;
+$('selcopy').onclick = () => copyText(textOf(cur, picked()));
+$('selshare').onclick = () => shareText(cur, picked());
+$('selcard').onclick = () => cardFlow(cur, picked());
+
+// 圖卡
+async function makeCard(ctx, nums) {
+  const W = 1080, P = 88, FS = 54, LH = 88, font = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  const by = new Map(ctx.verses.map(v => [v[0], v[1]]));
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = `500 ${FS}px ${font}`;
+  const lines = nums.flatMap(n => {
+    const out = []; let line = '';
+    for (const ch of `${n} ${by.get(n)}`) {
+      if (line && m.measureText(line + ch).width > W - 2 * P) { out.push(line); line = ch } else line += ch;
+    }
+    return [...out, line];
+  });
+  const top = P + 14 + 66, refY = top + lines.length * LH + 40, H = refY + 46 + 26 + 34 + P;
+  if (H > 12000) return null;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fbf3e6'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ff8a00'; x.beginPath(); x.roundRect(P, P, 100, 14, 7); x.fill();
+  x.textBaseline = 'top'; x.fillStyle = '#25303b'; x.font = `500 ${FS}px ${font}`;
+  lines.forEach((l, i) => x.fillText(l, P, top + i * LH + (LH - FS) / 2));
+  x.fillStyle = '#ff8a00'; x.font = `700 46px ${font}`; x.fillText(refOf(ctx, nums), P, refY);
+  x.fillStyle = '#6b7280'; x.font = `400 34px ${font}`; x.fillText(verLabel(ctx.ver), P, refY + 46 + 26);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+async function cardFlow(ctx, nums) {
+  toast('製作圖卡中…');
+  const blob = await makeCard(ctx, nums);
+  if (!blob) return toast('選的節數太多，請減少後再製作圖卡');
+  const url = URL.createObjectURL(blob), file = new File([blob], 'bible-card.png', {type: 'image/png'});
+  let close;
+  const top = el('div', '', 'top'), x = button('✕', () => close(), 'x'), img = el('img'), pills = el('div', '', 'pills');
+  x.setAttribute('aria-label', '關閉'); img.src = url; img.alt = '經文圖卡';
+  top.append(el('span', '圖卡'), x);
+  if (navigator.canShare?.({files: [file]}))
+    pills.append(button('📤 分享圖卡', async () => {
+      try { await navigator.share({files: [file]}) } catch (e) { if (e.name != 'AbortError') toast('無法開啟分享') }
+    }));
+  const save = el('a', '⬇ 儲存'); save.href = url; save.download = 'bible-card.png';
+  save.className = 'pillink'; pills.append(save);
+  close = modal([top, img, el('div', '可長按圖片儲存到相簿', 'hint'), pills]);
+}
+
 function row(ctx, [n, t, heading]) {
   const div = el('div', '', 'verse'), p = el('div', '', 'v'), body = el('span', '', 'body'), acts = el('span', '', 'acts'), box = el('div', '', 'box');
   const id = `${ctx.book}:${ctx.chap}:${n}`, saved = () => marks.some(m => m.id == id);
   const paint = () => { div.classList.toggle('marked', saved()); star.textContent = saved() ? '★ 已收藏' : '☆ 收藏' };
-  const action = (label, fn, cls) => { const b = button(label, e => { e.stopPropagation(); fn() }, cls); acts.append(b); return b };
-  action('AI 解經', () => { acts.hidden = true; box.hidden = false; explain(ctx, n, t, box) }, 'ai');
-  action('複製', async () => {
-    try { await navigator.clipboard.writeText(`${t}（${NAMES[ctx.book - 1]} ${ctx.chap}:${n}）`); toast('已複製') } catch { toast('無法複製') }
-  });
-  const star = action('', () => {
+  const doAI = () => { if (t == MERGED) return toast('這節併於上節，請看上一節的解經'); acts.hidden = true; box.hidden = false; explain(ctx, n, t, box); box.scrollIntoView({block: 'nearest'}) };
+  const toggleMark = () => {
     marks = saved() ? marks.filter(m => m.id != id) : [{id, t}, ...marks];
-    local.set('marks', JSON.stringify(marks)); paint();
-  });
-  div.id = 'v' + n;
-  body.append(t, acts); p.append(el('b', ctx.chap + ':' + n), body);
+    local.set('marks', JSON.stringify(marks)); paint(); toast(saved() ? '已收藏' : '已取消收藏');
+  };
+  const action = (label, fn, cls) => { const b = button(label, e => { e.stopPropagation(); fn() }, cls); acts.append(b); return b };
+  action('AI 解經', doAI, 'ai');
+  action('複製', () => copyText(textOf(ctx, [n])));
+  const star = action('', toggleMark);
+  div.id = 'v' + n; rowEls[n] = div;
+  if (t == MERGED) body.classList.add('merged');
+  body.append(t, acts); p.append(el('span', '', 'chk'), el('b', ctx.chap + ':' + n), body);
   acts.hidden = box.hidden = true; paint();
+
+  // 長按（手機）或右鍵（電腦）開啟選單
+  const api = {saved, toggle: toggleMark, ai: doAI};
+  let timer, sx, sy, longFired = false;
+  p.addEventListener('touchstart', e => {
+    if (sel) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    timer = setTimeout(() => { longFired = true; setTimeout(() => longFired = false, 900); navigator.vibrate?.(15); openMenu(ctx, n, api) }, 500);
+  }, {passive: true});
+  p.addEventListener('touchmove', e => { if (Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) clearTimeout(timer) }, {passive: true});
+  for (const ev of ['touchend', 'touchcancel']) p.addEventListener(ev, () => clearTimeout(timer));
+  p.addEventListener('contextmenu', e => { e.preventDefault(); if (!sel) openMenu(ctx, n, api) });
   p.onclick = () => {
+    if (longFired) { longFired = false; return }
+    if (sel) return toggleSel(n);
     if (!box.hidden) box.hidden = acts.hidden = true;
     else acts.hidden = !acts.hidden;
   };
@@ -273,16 +440,21 @@ function versionButtons() {
     if ($('prev').disabled && $('next').disabled) toast('已切換為 ' + name); else show();
   }, code == ver ? 'on' : '')));
 }
+const MERGED = '併於上節';
 // 譯本資料可能夾帶 <h2>、<u>、<br> 等標記：標題另外顯示，其餘只留純文字。
 // DOMParser 產生的文件不會執行程式或載入圖片，所以安全。
 function clean(raw) {
   const doc = new DOMParser().parseFromString(String(raw ?? '').replace(/<br\s*\/?>/gi, ' '), 'text/html');
   const heads = [...doc.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h => { const x = h.textContent.replace(/\s+/g, ' ').trim(); h.remove(); return x }).filter(Boolean);
-  return {text: doc.body.textContent.replace(/\s+/g, ' ').trim(), heading: heads.join('　')};
+  let text = doc.body.textContent.replace(/\s+/g, ' ').trim();
+  // 併於上節：譯本常用空白、單一字母（如 a）、符號，或「（併入上節）」之類的字樣表示
+  if ((!/[\u3400-\u9fff]/.test(text) && text.length <= 6) || /^[（(［\[【]?\s*(併入|併於|合併於?|同)上[一]?節\s*[）)］\]】]?$/.test(text)) text = MERGED;
+  return {text, heading: heads.join('　')};
 }
 let seq = 0;
 async function show(focus) {
   const {book, chap} = pos, mine = ++seq;
+  selectEnd(); for (const k in rowEls) delete rowEls[k];
   local.set('pos', book + ':' + chap);
   $('prev').disabled = book == 1 && chap == 1;
   $('next').disabled = book == 66 && chap == CHAPS[65];
@@ -305,7 +477,8 @@ async function show(focus) {
   }
   if (verses) verses = verses.map(([n, t]) => { const c = clean(t); return [n, c.text, c.heading] });
   if (mine != seq) return;
-  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row({book, chap, verses, ver: myVer}, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`)]));
+  cur = {book, chap, verses, ver: myVer};
+  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row(cur, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`)]));
   if (focus) $('v' + focus)?.scrollIntoView({block: 'center'});
 }
 const GROUPS = [['摩西五經', 1, 5], ['歷史', 6, 17], ['詩歌', 18, 22], ['大先知書', 23, 27], ['小先知書', 28, 39],
@@ -336,7 +509,7 @@ function around(book) {
   return d;
 }
 function page(nodes) {
-  seq++;
+  seq++; selectEnd();
   $('title').textContent = '線上聖經';
   $('prev').disabled = $('next').disabled = true;
   $('panel').hidden = true;
@@ -404,6 +577,7 @@ theme(local.get('theme') || 'light');
 let touch;
 $('text').addEventListener('touchstart', e => touch = e.touches[0], {passive: true});
 $('text').addEventListener('touchend', e => {
+  if (sel || !touch || !e.changedTouches[0]) return;
   const x = e.changedTouches[0].clientX - touch.clientX, y = e.changedTouches[0].clientY - touch.clientY;
   if (Math.abs(x) > 80 && Math.abs(x) > 2 * Math.abs(y)) { const b = $(x < 0 ? 'next' : 'prev'); if (!b.disabled) b.click() }
 });
