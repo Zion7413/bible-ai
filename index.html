@@ -268,7 +268,7 @@ function toast(m) {
   $('toast').textContent = m; $('toast').hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 1800);
 }
-let sel = null, cur = null, openBox = null;
+let sel = null, cur = null, openBox = null, lastTouch = 0;
 // 同一時間只保留一節的 AI 解經，換到別節就收起上一節
 function closeOpen() { if (openBox) { openBox.hidden = true; openBox = null } }
 const rowEls = {};
@@ -412,20 +412,30 @@ function row(ctx, [n, t, heading]) {
   const api = {saved, toggle: toggleMark, ai: doAI};
   let timer, sx, sy, longFired = false;
   p.addEventListener('touchstart', e => {
+    lastTouch = Date.now();
     if (sel) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
     timer = setTimeout(() => { longFired = true; setTimeout(() => longFired = false, 900); navigator.vibrate?.(15); openMenu(ctx, n, api) }, 500);
   }, {passive: true});
   p.addEventListener('touchmove', e => { if (Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) clearTimeout(timer) }, {passive: true});
-  for (const ev of ['touchend', 'touchcancel']) p.addEventListener(ev, () => clearTimeout(timer));
+  for (const ev of ['touchend', 'touchcancel']) p.addEventListener(ev, () => { lastTouch = Date.now(); clearTimeout(timer) });
+  // 滑鼠：按住約 0.5 秒（不拖動）也會開選單；觸控後的模擬滑鼠事件要略過
+  p.addEventListener('mousedown', e => {
+    if (e.button || sel || Date.now() - lastTouch < 1000) return;
+    sx = e.clientX; sy = e.clientY;
+    timer = setTimeout(() => {
+      longFired = true; setTimeout(() => longFired = false, 900);
+      getSelection().removeAllRanges(); openMenu(ctx, n, api);
+    }, 500);
+  });
+  p.addEventListener('mousemove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) clearTimeout(timer) });
+  for (const ev of ['mouseup', 'mouseleave']) p.addEventListener(ev, () => clearTimeout(timer));
   p.addEventListener('contextmenu', e => { e.preventDefault(); if (!sel) openMenu(ctx, n, api) });
-  p.onclick = e => {
+  p.onclick = () => {
     if (longFired) { longFired = false; return }
     if (sel) return toggleSel(n);
     if (!box.hidden) { box.hidden = true; if (openBox === box) openBox = null; return }
     closeOpen();
-    // 電腦（滑鼠）點一下就開選單；觸控改用長按。正在選取文字時不開
-    if (e.pointerType === 'mouse' && !String(getSelection()).trim()) openMenu(ctx, n, api);
   };
   if (heading) div.prepend(el('div', heading, 'sect'));
   div.append(p, box);
@@ -570,6 +580,10 @@ $('menu').onclick = contents;
 $('favs').onclick = favorites;
 $('title').onclick = () => { const d = document.querySelector('details'); if (d) { d.open = true; d.scrollIntoView({block: 'center'}) } else contents() };
 $('set').onclick = () => $('panel').hidden = !$('panel').hidden;
+document.addEventListener('pointerdown', e => {
+  if (!$('panel').hidden && !$('panel').contains(e.target) && !$('set').contains(e.target)) $('panel').hidden = true;
+});
+document.addEventListener('keydown', e => { if (e.key == 'Escape') $('panel').hidden = true });
 setCredit(); versionButtons();
 function theme(t) { document.documentElement.dataset.theme = t; local.set('theme', t) }
 document.querySelectorAll('[data-theme]').forEach(b => { if (b.tagName == 'BUTTON') b.onclick = () => theme(b.dataset.theme) });
