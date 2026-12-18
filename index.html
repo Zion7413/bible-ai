@@ -54,7 +54,8 @@ nav{display:flex;justify-content:space-between;margin:20px 0}
 body{background:var(--bg);color:var(--ink);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 header{gap:10px}
 #title{border:0;color:var(--o);font-weight:700;font-size:17px;padding:4px 0;white-space:nowrap}
-header .search{margin:0;flex:1;min-width:0;display:flex}
+header .search{margin:0 0 0 auto;flex:0 1 230px;min-width:0;display:flex}
+.sect{font-weight:700;color:var(--o);font-size:.95em;padding:14px 8px 0}
 header .search input{flex:1;min-width:0;max-width:none;padding:6px 10px}
 header .search button{padding:0 10px;white-space:nowrap;font-size:14px}
 #panel{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:560px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:2;background:var(--soft);border:1px solid var(--o);border-radius:8px;padding:10px;display:grid;gap:8px}
@@ -238,7 +239,7 @@ function toast(m) {
   $('toast').textContent = m; $('toast').hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 1800);
 }
-function row(ctx, [n, t]) {
+function row(ctx, [n, t, heading]) {
   const div = el('div', '', 'verse'), p = el('div', '', 'v'), body = el('span', '', 'body'), acts = el('span', '', 'acts'), box = el('div', '', 'box');
   const id = `${ctx.book}:${ctx.chap}:${n}`, saved = () => marks.some(m => m.id == id);
   const paint = () => { div.classList.toggle('marked', saved()); star.textContent = saved() ? '★ 已收藏' : '☆ 收藏' };
@@ -258,6 +259,7 @@ function row(ctx, [n, t]) {
     if (!box.hidden) box.hidden = acts.hidden = true;
     else acts.hidden = !acts.hidden;
   };
+  if (heading) div.prepend(el('div', heading, 'sect'));
   div.append(p, box);
   return div;
 }
@@ -270,6 +272,13 @@ function versionButtons() {
     ver = code; local.set('ver', code); setCredit(); versionButtons(); $('panel').hidden = true;
     if ($('prev').disabled && $('next').disabled) toast('已切換為 ' + name); else show();
   }, code == ver ? 'on' : '')));
+}
+// 譯本資料可能夾帶 <h2>、<u>、<br> 等標記：標題另外顯示，其餘只留純文字。
+// DOMParser 產生的文件不會執行程式或載入圖片，所以安全。
+function clean(raw) {
+  const doc = new DOMParser().parseFromString(String(raw ?? '').replace(/<br\s*\/?>/gi, ' '), 'text/html');
+  const heads = [...doc.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(h => { const x = h.textContent.replace(/\s+/g, ' ').trim(); h.remove(); return x }).filter(Boolean);
+  return {text: doc.body.textContent.replace(/\s+/g, ' ').trim(), heading: heads.join('　')};
 }
 let seq = 0;
 async function show(focus) {
@@ -294,6 +303,7 @@ async function show(focus) {
   } catch {
     verses = myVer == 'unv' && book == 40 && chap == 1 ? BACKUP.split('\n').map((t, i) => [i + 1, t]) : null;
   }
+  if (verses) verses = verses.map(([n, t]) => { const c = clean(t); return [n, c.text, c.heading] });
   if (mine != seq) return;
   $('text').replaceChildren(...head, ...(verses ? verses.map(v => row({book, chap, verses, ver: myVer}, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`)]));
   if (focus) $('v' + focus)?.scrollIntoView({block: 'center'});
@@ -344,7 +354,7 @@ function favorites() {
   page([el('h1', '★ 我的收藏'), ...(marks.length ? marks.map(m => {
     const [book, chap, sec] = m.id.split(':').map(Number);
     const d = el('div', '', 'verse'), p = el('div', '', 'v');
-    p.append(el('b', `${ABBR[book - 1]} ${chap}:${sec}`), el('span', m.t, 'body'));
+    p.append(el('b', `${ABBR[book - 1]} ${chap}:${sec}`), el('span', clean(m.t).text, 'body'));
     p.onclick = () => { pos = {book, chap}; show(sec) };
     d.append(p); return d;
   }) : [el('p', '還沒有收藏。點任一節經文，再按「☆ 收藏」。')])]);
@@ -359,7 +369,7 @@ async function search(q) {
     if (mine != seq) return;
     const rows = hits.map(x => {
       const d = el('div', '', 'verse'), p = el('div', '', 'v');
-      p.append(el('b', `${x.chineses} ${x.chap}:${x.sec}`), el('span', x.bible_text));
+      p.append(el('b', `${x.chineses} ${x.chap}:${x.sec}`), el('span', clean(x.bible_text).text));
       p.onclick = () => { pos = {book: ABBR.indexOf(x.chineses) + 1, chap: +x.chap}; show(+x.sec) };
       d.append(p); return d;
     });

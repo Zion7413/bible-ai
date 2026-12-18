@@ -1,4 +1,4 @@
-const C='ai-bible-v7', F=['./','index.html','config.js','manifest.json','icon.png','icon-180.png'];
+const C='ai-bible-v8', F=['./','index.html','config.js','manifest.json','icon.png','icon-180.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
