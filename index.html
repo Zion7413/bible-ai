@@ -28,8 +28,8 @@ h1+small{margin:-6px 0 8px}
 .search button{color:var(--o);border-radius:0 5px 5px 0;padding:0 16px}
 .bar{background:var(--o);color:#fff;font-size:22px;padding:10px 14px;margin:16px 0}
 .books{display:flex;flex-wrap:wrap;gap:12px}
-.books button{border-color:var(--r);color:var(--r);padding:10px 16px;min-width:54px}
-.books button.on{background:var(--r);color:#fff}
+.books button{border-color:var(--o);color:var(--o);padding:10px 16px;min-width:54px}
+.books button.on{background:var(--o);color:#fff}
 h3.group{color:var(--o);font-size:20px;font-weight:400;margin:14px 0 6px}
 h1{color:var(--o);font-size:30px;margin:20px 0 10px}
 .label{color:var(--o);font-size:21px}
@@ -100,7 +100,7 @@ body.selecting #bar{display:none}
 #toast{z-index:20}
 </style>
 <header>
-  <button id="title" aria-label="選擇章節">線上聖經</button>
+  <button id="title" aria-label="選擇章節">AI聖經</button>
   <form id="find" class="search"><input type="search" placeholder="搜尋…" aria-label="搜尋經文"><button>搜尋聖經</button></form>
 </header>
 <div id="panel" hidden>
@@ -523,7 +523,7 @@ function around(book) {
 }
 function page(nodes) {
   seq++; selectEnd();
-  $('title').textContent = '線上聖經';
+  $('title').textContent = 'AI聖經';
   $('prev').disabled = $('next').disabled = true;
   $('panel').hidden = true;
   $('text').replaceChildren(...nodes); scrollTo(0, 0);
