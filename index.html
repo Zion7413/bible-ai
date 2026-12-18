@@ -25,7 +25,7 @@ h1+small{margin:-6px 0 8px}
 @media(min-width:860px){.cols{grid-template-columns:2fr 1fr}}
 .search{display:flex;margin:16px 0}
 .search input{flex:1;max-width:320px;min-width:0;padding:10px 14px;border:1px solid #ced4da;border-radius:5px 0 0 5px}
-.search button{color:#e09000;border-radius:0 5px 5px 0;padding:0 16px}
+.search button{color:var(--o);border-radius:0 5px 5px 0;padding:0 16px}
 .bar{background:var(--o);color:#fff;font-size:22px;padding:10px 14px;margin:16px 0}
 .books{display:flex;flex-wrap:wrap;gap:12px}
 .books button{border-color:var(--r);color:var(--r);padding:10px 16px;min-width:54px}
@@ -83,16 +83,17 @@ body.selecting #bar{display:none}
 .selhead{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
 .selhead button{border:0;background:none;color:var(--ink);padding:4px 8px}
 .pills{display:flex;gap:8px}
-.pills button{flex:1;background:#ef6b4f;color:#fff;border:0;border-radius:24px;padding:11px 4px;font-weight:700;font-size:15px}
+.pills button{flex:1;background:var(--o);color:#fff;border:0;border-radius:20px;padding:8px 4px;font-weight:700;font-size:14px}
 .pills button:disabled{opacity:.4}
-.pillink{flex:1;background:#ef6b4f;color:#fff;border-radius:24px;padding:11px 4px;font-weight:700;font-size:15px;text-align:center;text-decoration:none}
+.pillink{flex:1;background:var(--o);color:#fff;border-radius:20px;padding:8px 4px;font-weight:700;font-size:14px;text-align:center;text-decoration:none}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0;margin:0 3px}.sw.cur{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}.swpick{width:34px;height:30px;padding:0;border:1px solid var(--line);background:none;vertical-align:top;margin-left:4px}
 .overlay{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .sheet{background:var(--bg);color:var(--ink);border:3px solid #1f3b36;border-radius:22px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
 .sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:700}
 .sheet .x{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:18px;padding:0}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.tile{border:2px solid #1f3b36;border-radius:16px;min-height:96px;position:relative;display:flex;align-items:flex-end;padding:10px;font-size:16px;font-weight:700;color:#1f2d2b;text-align:left}
-.tile i{font-style:normal;font-size:30px;position:absolute;top:8px;right:10px}
+.tile{border:2px solid #1f3b36;border-radius:16px;min-height:64px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:10px 6px;font-size:16px;font-weight:700;color:#1f2d2b;white-space:nowrap}
+.tile i{font-style:normal;font-size:22px;line-height:1;order:-1}
 .c0{background:#8ecfe9}.c1{background:#f0b13a}.c2{background:#ef6b4f;color:#fff}.c3{background:#bfe8d6}.c4{background:#f5eccb}
 .sheet img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
 .sheet .hint{font-size:13px;color:#6c757d;margin:8px 0 12px}
@@ -106,6 +107,7 @@ body.selecting #bar{display:none}
   <div><span>譯本</span><span id="vers"></span></div>
   <div><span>字體</span><button id="smaller" aria-label="縮小字體">A−</button><button id="bigger" aria-label="放大字體">A+</button></div>
   <div><span>背景</span><button data-theme="light">白色</button><button data-theme="sepia">護眼</button><button data-theme="dark">夜間</button></div>
+  <div><span>主題色</span><span id="swatches"></span></div>
   <button id="key" hidden>設定 API 金鑰</button>
 </div>
 <main id="text"></main>
@@ -365,10 +367,10 @@ async function makeCard(ctx, nums) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   x.fillStyle = '#fbf3e6'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#ff8a00'; x.beginPath(); x.roundRect(P, P, 100, 14, 7); x.fill();
+  x.fillStyle = accent(); x.beginPath(); x.roundRect(P, P, 100, 14, 7); x.fill();
   x.textBaseline = 'top'; x.fillStyle = '#25303b'; x.font = `500 ${FS}px ${font}`;
   lines.forEach((l, i) => x.fillText(l, P, top + i * LH + (LH - FS) / 2));
-  x.fillStyle = '#ff8a00'; x.font = `700 46px ${font}`; x.fillText(refOf(ctx, nums), P, refY);
+  x.fillStyle = accent(); x.font = `700 46px ${font}`; x.fillText(refOf(ctx, nums), P, refY);
   x.fillStyle = '#6b7280'; x.font = `400 34px ${font}`; x.fillText(verLabel(ctx.ver), P, refY + 46 + 26);
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
@@ -585,6 +587,20 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('keydown', e => { if (e.key == 'Escape') $('panel').hidden = true });
 setCredit(); versionButtons();
+const COLORS = [['橘','#ffa100'],['紅','#dc3545'],['粉','#e75a9a'],['紫','#8a5cc2'],['藍','#2f7fd6'],['綠','#2e9e63'],['棕','#9a6a3a']];
+function accent() { return local.get('accent') || '#ffa100' }
+function setAccent(c) { local.set('accent', c); document.documentElement.style.setProperty('--o', c); drawSwatches() }
+function drawSwatches() {
+  const box = $('swatches'); box.innerHTML = '';
+  COLORS.forEach(([n, c]) => {
+    const b = button('', () => setAccent(c)); b.title = n; b.setAttribute('aria-label', n);
+    b.className = 'sw' + (accent().toLowerCase() == c ? ' cur' : ''); b.style.background = c; box.append(b);
+  });
+  const p = document.createElement('input'); p.type = 'color'; p.value = accent(); p.className = 'swpick'; p.title = '自訂顏色';
+  p.oninput = () => { local.set('accent', p.value); document.documentElement.style.setProperty('--o', p.value) };
+  p.onchange = () => setAccent(p.value); box.append(p);
+}
+setAccent(accent());
 function theme(t) { document.documentElement.dataset.theme = t; local.set('theme', t) }
 document.querySelectorAll('[data-theme]').forEach(b => { if (b.tagName == 'BUTTON') b.onclick = () => theme(b.dataset.theme) });
 theme(local.get('theme') || 'light');
