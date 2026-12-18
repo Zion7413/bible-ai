@@ -5,7 +5,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI 聖經">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <title>AI 聖經</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--soft:#fff8ec;--line:#dee2e6;--o:#ffa100;--r:#dc3545;--ink:#212529}
@@ -19,6 +20,7 @@ header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:3px so
 header strong{flex:1;color:var(--o);font-size:19px}
 header button{padding:4px 10px}
 small{color:#6c757d;display:block;margin-top:24px}
+h1+small{margin:-6px 0 8px}
 .cols{display:grid;gap:20px}
 @media(min-width:860px){.cols{grid-template-columns:2fr 1fr}}
 .search{display:flex;margin:16px 0}
@@ -50,13 +52,18 @@ nav{display:flex;justify-content:space-between;margin:20px 0}
 :root[data-theme=sepia]{--bg:#f7f0df;--soft:#efe4c8;--ink:#3b2f1e;--line:#ddceaa}
 :root[data-theme=dark]{color-scheme:dark;--bg:#16181b;--soft:#24272c;--ink:#e6e3dd;--line:#353a40;--r:#ff7b87}
 body{background:var(--bg);color:var(--ink);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-header{justify-content:space-between}
-#title{border:0;color:var(--o);font-weight:700;font-size:19px;padding:4px 0}
-#panel{position:sticky;top:60px;z-index:2;background:var(--soft);border:1px solid var(--o);border-radius:8px;padding:10px;display:grid;gap:8px}
-#panel div{display:flex;gap:8px;align-items:center}
+header{gap:10px}
+#title{border:0;color:var(--o);font-weight:700;font-size:17px;padding:4px 0;white-space:nowrap}
+header .search{margin:0;flex:1;min-width:0;display:flex}
+header .search input{flex:1;min-width:0;max-width:none;padding:6px 10px}
+header .search button{padding:0 10px;white-space:nowrap;font-size:14px}
+#panel{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:560px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:2;background:var(--soft);border:1px solid var(--o);border-radius:8px;padding:10px;display:grid;gap:8px}
+#panel div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#panel #vers{display:flex;gap:6px;flex-wrap:wrap}
+#panel .on{background:var(--o);color:#fff}
 #panel button{padding:6px 14px}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:3;margin:0;display:flex;justify-content:center;gap:4px;background:var(--bg);border-top:2px solid var(--o);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-#bar button{flex:1;max-width:130px;border:0;font-size:13px;line-height:1.4;min-height:48px}
+#bar button{flex:1;max-width:130px;min-width:0;border:0;font-size:12px;padding:4px 0;line-height:1.4;min-height:48px}
 .acts{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:8px;vertical-align:middle}
 .acts button{font-size:14px;padding:4px 10px;line-height:1.4}
 .acts .ai{margin:0;padding:4px 12px}
@@ -67,9 +74,10 @@ details summary{cursor:pointer;margin:8px 0}
 </style>
 <header>
   <button id="title" aria-label="選擇章節">線上聖經</button>
-  <button id="set">Aa 設定</button>
+  <form id="find" class="search"><input type="search" placeholder="搜尋…" aria-label="搜尋經文"><button>搜尋聖經</button></form>
 </header>
 <div id="panel" hidden>
+  <div><span>譯本</span><span id="vers"></span></div>
   <div><span>字體</span><button id="smaller" aria-label="縮小字體">A−</button><button id="bigger" aria-label="放大字體">A+</button></div>
   <div><span>背景</span><button data-theme="light">白色</button><button data-theme="sepia">護眼</button><button data-theme="dark">夜間</button></div>
   <button id="key" hidden>設定 API 金鑰</button>
@@ -80,15 +88,18 @@ details summary{cursor:pointer;margin:8px 0}
   <button id="prev">‹<br>上一章</button>
   <button id="menu">📚<br>目錄</button>
   <button id="favs">★<br>收藏</button>
+  <button id="set">⚙<br>設定</button>
   <button id="top" aria-label="回到頂端">︽<br>頂端</button>
   <button id="next">›<br>下一章</button>
 </nav>
-<small>經文：信望愛 FHL和合本。解經由 AI 生成，可能有錯。AI 功能限 18 歲以上使用，請勿輸入個人資料。</small>
+<small id="credit"></small>
 <script type="module">
 import {firebaseConfig, recaptchaSiteKey} from './config.js';
 // 依序嘗試；前一個忙線就換下一個
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 const NAMES = '創世記 出埃及記 利未記 民數記 申命記 約書亞記 士師記 路得記 撒母耳記上 撒母耳記下 列王紀上 列王紀下 歷代志上 歷代志下 以斯拉記 尼希米記 以斯帖記 約伯記 詩篇 箴言 傳道書 雅歌 以賽亞書 耶利米書 耶利米哀歌 以西結書 但以理書 何西阿書 約珥書 阿摩司書 俄巴底亞書 約拿書 彌迦書 那鴻書 哈巴谷書 西番雅書 哈該書 撒迦利亞書 瑪拉基書 馬太福音 馬可福音 路加福音 約翰福音 使徒行傳 羅馬書 哥林多前書 哥林多後書 加拉太書 以弗所書 腓立比書 歌羅西書 帖撒羅尼迦前書 帖撒羅尼迦後書 提摩太前書 提摩太後書 提多書 腓利門書 希伯來書 雅各書 彼得前書 彼得後書 約翰一書 約翰二書 約翰三書 猶大書 啟示錄'.split(' '), ABBR = '創 出 利 民 申 書 士 得 撒上 撒下 王上 王下 代上 代下 拉 尼 斯 伯 詩 箴 傳 歌 賽 耶 哀 結 但 何 珥 摩 俄 拿 彌 鴻 哈 番 該 亞 瑪 太 可 路 約 徒 羅 林前 林後 加 弗 腓 西 帖前 帖後 提前 提後 多 門 來 雅 彼前 彼後 約一 約二 約三 猶 啟'.split(' '), CHAPS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+// 譯本代碼為信望愛 API 的 version 參數
+const VERSIONS = [['unv', '和合本', '和合本'], ['rcuv', '和合本 2010', '和合本 2010（© 香港聖經公會）'], ['tcv2019', '現代中文譯本 2019', '現代中文譯本 2019（© 聯合聖經公會）']];
 const BACKUP = `亞伯拉罕的後裔，大衛的子孫，耶穌基督的家譜：
 亞伯拉罕生以撒；以撒生雅各；雅各生猶大和他的弟兄；
 猶大從她瑪氏生法勒斯和謝拉；法勒斯生希斯崙；希斯崙生亞蘭；
@@ -198,14 +209,14 @@ function render(box, a, again) {
 async function explain(ctx, n, t, box, fresh) {
   if (box.dataset.busy) return;
   box.dataset.busy = 1;
-  const key = `ai:${ctx.book}:${ctx.chap}:${n}`, again = () => explain(ctx, n, t, box, true);
+  const key = `ai:${ctx.ver}:${ctx.book}:${ctx.chap}:${n}`, again = () => explain(ctx, n, t, box, true);
   const old = await load(key);
   if (old && !fresh) render(box, old, again);
   else {
     box.replaceChildren(el('p', '解經中…'));
     try {
       const all = ctx.verses.map(v => v[0] + ' ' + v[1]).join('\n');
-      const {a, model} = await ask(`你是謹慎的聖經解經助手。以下是${NAMES[ctx.book - 1]}第${ctx.chap}章（和合本）：\n${all}\n\n請解釋第${n}節：「${t}」\n以繁體中文回答。依上下文解經；不確定或學者看法不同之處要明說，不要編造原文字義或出處。\n只回傳 JSON 物件，欄位為字串：meaning（經文意思）、background（歷史背景）、words（重要字詞）、application（生活應用）。`, m => box.replaceChildren(el('p', m)));
+      const {a, model} = await ask(`你是謹慎的聖經解經助手。以下是${NAMES[ctx.book - 1]}第${ctx.chap}章（${VERSIONS.find(v => v[0] == ctx.ver)[1]}）：\n${all}\n\n請解釋第${n}節：「${t}」\n以繁體中文回答。依上下文解經；不確定或學者看法不同之處要明說，不要編造原文字義或出處。\n只回傳 JSON 物件，欄位為字串：meaning（經文意思）、background（歷史背景）、words（重要字詞）、application（生活應用）。`, m => box.replaceChildren(el('p', m)));
       a.model = model;
       await save(key, a); render(box, a, again);
     } catch (e) {
@@ -250,6 +261,16 @@ function row(ctx, [n, t]) {
   div.append(p, box);
   return div;
 }
+let ver = local.get('ver');
+if (!VERSIONS.some(v => v[0] == ver)) ver = 'unv';
+const verName = () => VERSIONS.find(v => v[0] == ver)[1];
+function setCredit() { $('credit').textContent = `經文：信望愛站 ${VERSIONS.find(v => v[0] == ver)[2]}。解經由 AI 生成，可能有錯。` }
+function versionButtons() {
+  $('vers').replaceChildren(...VERSIONS.map(([code, name]) => button(name, () => {
+    ver = code; local.set('ver', code); setCredit(); versionButtons(); $('panel').hidden = true;
+    if ($('prev').disabled && $('next').disabled) toast('已切換為 ' + name); else show();
+  }, code == ver ? 'on' : '')));
+}
 let seq = 0;
 async function show(focus) {
   const {book, chap} = pos, mine = ++seq;
@@ -259,21 +280,22 @@ async function show(focus) {
   $('title').textContent = `${NAMES[book - 1]} ${chap} ▾`;
   const picker = el('details'); picker.open = innerWidth >= 860;
   picker.append(el('summary', '章節快速選擇', 'label'), chapterGrid(book));
-  const head = [el('h1', `🔖 ${NAMES[book - 1]}　第${chap}章`), picker, around(book)];
+  const head = [el('h1', `🔖 ${NAMES[book - 1]}　第${chap}章`), el('small', verName()), picker, around(book)];
   $('text').replaceChildren(...head, el('p', '經文載入中…'));
   scrollTo(0, 0);
-  let verses = await load(`v:${book}:${chap}`);
+  const myVer = ver, vkey = `v:${myVer}:${book}:${chap}`;
+  let verses = await load(vkey);
   if (!verses) try {
-    const q = new URLSearchParams({chineses: ABBR[book - 1], chap, version: 'unv', gb: 0});
+    const q = new URLSearchParams({chineses: ABBR[book - 1], chap, version: myVer, gb: 0});
     const r = await fetch('https://bible.fhl.net/json/qb.php?' + q, {signal: AbortSignal.timeout(10000)});
     verses = (await r.json()).record.map(x => [+x.sec, x.bible_text]);
     if (!verses.length) throw 0;
-    await save(`v:${book}:${chap}`, verses);
+    await save(vkey, verses);
   } catch {
-    verses = book == 40 && chap == 1 ? BACKUP.split('\n').map((t, i) => [i + 1, t]) : null;
+    verses = myVer == 'unv' && book == 40 && chap == 1 ? BACKUP.split('\n').map((t, i) => [i + 1, t]) : null;
   }
   if (mine != seq) return;
-  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row({book, chap, verses}, v)) : [el('p', '經文下載失敗，請檢查網路後重新選擇章節。')]));
+  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row({book, chap, verses, ver: myVer}, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`)]));
   if (focus) $('v' + focus)?.scrollIntoView({block: 'center'});
 }
 const GROUPS = [['摩西五經', 1, 5], ['歷史', 6, 17], ['詩歌', 18, 22], ['大先知書', 23, 27], ['小先知書', 28, 39],
@@ -310,16 +332,10 @@ function page(nodes) {
   $('panel').hidden = true;
   $('text').replaceChildren(...nodes); scrollTo(0, 0);
 }
-function searchForm(value = '') {
-  const f = el('form', '', 'search'), i = el('input');
-  i.type = 'search'; i.placeholder = '搜尋…'; i.value = value; i.setAttribute('aria-label', '搜尋經文');
-  f.append(i, el('button', '搜尋聖經'));
-  f.onsubmit = e => { e.preventDefault(); if (i.value.trim()) search(i.value.trim()) };
-  return f;
-}
+$('find').onsubmit = e => { e.preventDefault(); const q = e.target.elements[0].value.trim(); if (q) { e.target.elements[0].blur(); search(q) } };
 function contents() {
   const cols = el('div', '', 'cols'), main = el('div'), side = el('div');
-  main.append(searchForm(), button(`▶ 繼續閱讀：${NAMES[pos.book - 1]} 第${pos.chap}章`, () => show(), 'solid'), el('div', '📘 新約聖經：', 'bar'), books(40, 66), el('div', '📘 舊約聖經：', 'bar'), books(1, 39));
+  main.append(button(`▶ 繼續閱讀：${NAMES[pos.book - 1]} 第${pos.chap}章`, () => show(), 'solid'), el('div', '📘 新約聖經：', 'bar'), books(40, 66), el('div', '📘 舊約聖經：', 'bar'), books(1, 39));
   side.append(el('div', '🏷 快速導覽', 'bar'), ...GROUPS.flatMap(([name, from, to]) => [el('h3', name + '：', 'group'), books(from, to, true)]));
   cols.append(main, side);
   page([cols]);
@@ -334,10 +350,10 @@ function favorites() {
   }) : [el('p', '還沒有收藏。點任一節經文，再按「☆ 收藏」。')])]);
 }
 async function search(q) {
-  page([searchForm(q), el('p', '搜尋中…')]);
+  page([el('h1', `搜尋：${q}`), el('p', '搜尋中…')]);
   const mine = seq;
   try {
-    const query = new URLSearchParams({VERSION: 'unv', q, orig: 0, RANGE: 0, limit: 100, gb: 0});
+    const query = new URLSearchParams({VERSION: ver, q, orig: 0, RANGE: 0, limit: 100, gb: 0});
     const r = await fetch('https://bible.fhl.net/json/se.php?' + query, {signal: AbortSignal.timeout(15000)});
     const hits = (await r.json()).record.filter(x => ABBR.includes(x.chineses));
     if (mine != seq) return;
@@ -347,9 +363,9 @@ async function search(q) {
       p.onclick = () => { pos = {book: ABBR.indexOf(x.chineses) + 1, chap: +x.chap}; show(+x.sec) };
       d.append(p); return d;
     });
-    page([searchForm(q), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文'), ...rows]);
+    page([el('h1', `搜尋：${q}`), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文'), ...rows]);
   } catch {
-    if (mine == seq) page([searchForm(q), el('p', '搜尋失敗，請檢查網路後再試。')]);
+    if (mine == seq) page([el('h1', `搜尋：${q}`), el('p', '搜尋失敗，請檢查網路後再試。')]);
   }
 }
 function step(d) {
@@ -370,6 +386,7 @@ $('menu').onclick = contents;
 $('favs').onclick = favorites;
 $('title').onclick = () => { const d = document.querySelector('details'); if (d) { d.open = true; d.scrollIntoView({block: 'center'}) } else contents() };
 $('set').onclick = () => $('panel').hidden = !$('panel').hidden;
+setCredit(); versionButtons();
 function theme(t) { document.documentElement.dataset.theme = t; local.set('theme', t) }
 document.querySelectorAll('[data-theme]').forEach(b => { if (b.tagName == 'BUTTON') b.onclick = () => theme(b.dataset.theme) });
 theme(local.get('theme') || 'light');
