@@ -65,9 +65,6 @@ header .search button{padding:0 10px;white-space:nowrap;font-size:14px}
 #panel button{padding:6px 14px}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:3;margin:0;display:flex;justify-content:center;gap:4px;background:var(--bg);border-top:2px solid var(--o);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 #bar button{flex:1;max-width:130px;min-width:0;border:0;font-size:12px;padding:4px 0;line-height:1.4;min-height:48px}
-.acts{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:8px;vertical-align:middle}
-.acts button{font-size:14px;padding:4px 10px;line-height:1.4}
-.acts .ai{margin:0;padding:4px 12px}
 .body{flex:1;min-width:0}
 .verse.marked{background:var(--soft)}
 details summary{cursor:pointer;margin:8px 0}
@@ -80,7 +77,6 @@ details summary{cursor:pointer;margin:8px 0}
 .verse.picked{background:rgba(255,161,0,.2)}
 .picked .chk{background:var(--o);border-color:var(--o)}
 .picked .chk::after{content:'✓';color:#fff;font-size:16px;position:absolute;inset:0;text-align:center;line-height:21px}
-.selecting .acts{display:none!important}
 body.selecting{padding-bottom:190px}
 body.selecting #bar{display:none}
 #selbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);border:3px solid #1f3b36;border-radius:22px;padding:14px;max-width:560px;margin:0 auto}
@@ -272,7 +268,9 @@ function toast(m) {
   $('toast').textContent = m; $('toast').hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 1800);
 }
-let sel = null, cur = null;
+let sel = null, cur = null, openBox = null;
+// 同一時間只保留一節的 AI 解經，換到別節就收起上一節
+function closeOpen() { if (openBox) { openBox.hidden = true; openBox = null } }
 const rowEls = {};
 const verLabel = v => VERSIONS.find(x => x[0] == v)[1];
 function ranges(nums) {
@@ -309,6 +307,7 @@ function modal(nodes) {
   return close;
 }
 function openMenu(ctx, n, api) {
+  closeOpen();
   let close;
   const top = el('div', '', 'top'), x = button('✕', () => close(), 'x');
   x.setAttribute('aria-label', '關閉');
@@ -392,22 +391,22 @@ async function cardFlow(ctx, nums) {
 }
 
 function row(ctx, [n, t, heading]) {
-  const div = el('div', '', 'verse'), p = el('div', '', 'v'), body = el('span', '', 'body'), acts = el('span', '', 'acts'), box = el('div', '', 'box');
+  const div = el('div', '', 'verse'), p = el('div', '', 'v'), body = el('span', '', 'body'), box = el('div', '', 'box');
   const id = `${ctx.book}:${ctx.chap}:${n}`, saved = () => marks.some(m => m.id == id);
-  const paint = () => { div.classList.toggle('marked', saved()); star.textContent = saved() ? '★ 已收藏' : '☆ 收藏' };
-  const doAI = () => { if (t == MERGED) return toast('這節併於上節，請看上一節的解經'); acts.hidden = true; box.hidden = false; explain(ctx, n, t, box); box.scrollIntoView({block: 'nearest'}) };
+  const paint = () => div.classList.toggle('marked', saved());
+  const doAI = () => {
+    if (t == MERGED) return toast('這節併於上節，請看上一節的解經');
+    closeOpen(); box.hidden = false; openBox = box;
+    explain(ctx, n, t, box); box.scrollIntoView({block: 'nearest'});
+  };
   const toggleMark = () => {
     marks = saved() ? marks.filter(m => m.id != id) : [{id, t}, ...marks];
     local.set('marks', JSON.stringify(marks)); paint(); toast(saved() ? '已收藏' : '已取消收藏');
   };
-  const action = (label, fn, cls) => { const b = button(label, e => { e.stopPropagation(); fn() }, cls); acts.append(b); return b };
-  action('AI 解經', doAI, 'ai');
-  action('複製', () => copyText(textOf(ctx, [n])));
-  const star = action('', toggleMark);
   div.id = 'v' + n; rowEls[n] = div;
   if (t == MERGED) body.classList.add('merged');
-  body.append(t, acts); p.append(el('span', '', 'chk'), el('b', ctx.chap + ':' + n), body);
-  acts.hidden = box.hidden = true; paint();
+  body.append(t); p.append(el('span', '', 'chk'), el('b', ctx.chap + ':' + n), body);
+  box.hidden = true; paint();
 
   // 長按（手機）或右鍵（電腦）開啟選單
   const api = {saved, toggle: toggleMark, ai: doAI};
@@ -420,11 +419,13 @@ function row(ctx, [n, t, heading]) {
   p.addEventListener('touchmove', e => { if (Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) clearTimeout(timer) }, {passive: true});
   for (const ev of ['touchend', 'touchcancel']) p.addEventListener(ev, () => clearTimeout(timer));
   p.addEventListener('contextmenu', e => { e.preventDefault(); if (!sel) openMenu(ctx, n, api) });
-  p.onclick = () => {
+  p.onclick = e => {
     if (longFired) { longFired = false; return }
     if (sel) return toggleSel(n);
-    if (!box.hidden) box.hidden = acts.hidden = true;
-    else acts.hidden = !acts.hidden;
+    if (!box.hidden) { box.hidden = true; if (openBox === box) openBox = null; return }
+    closeOpen();
+    // 電腦（滑鼠）點一下就開選單；觸控改用長按。正在選取文字時不開
+    if (e.pointerType === 'mouse' && !String(getSelection()).trim()) openMenu(ctx, n, api);
   };
   if (heading) div.prepend(el('div', heading, 'sect'));
   div.append(p, box);
@@ -454,7 +455,7 @@ function clean(raw) {
 let seq = 0;
 async function show(focus) {
   const {book, chap} = pos, mine = ++seq;
-  selectEnd(); for (const k in rowEls) delete rowEls[k];
+  selectEnd(); openBox = null; for (const k in rowEls) delete rowEls[k];
   local.set('pos', book + ':' + chap);
   $('prev').disabled = book == 1 && chap == 1;
   $('next').disabled = book == 66 && chap == CHAPS[65];
