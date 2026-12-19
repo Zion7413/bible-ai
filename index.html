@@ -74,7 +74,7 @@ details summary{cursor:pointer;margin:8px 0}
 .chk{display:none;flex:none;width:26px;height:26px;border:2.5px solid #6b7b76;border-radius:50%;margin-top:3px;position:relative}
 .selecting .chk{display:block}
 .merged{color:#8a8f98;font-style:italic}
-.aibtn{display:inline-block;margin-left:8px;vertical-align:baseline;background:var(--o);color:#fff;border:0;border-radius:12px;padding:1px 9px;font-size:13px;font-weight:700;line-height:1.5;white-space:nowrap;-webkit-user-select:none;user-select:none}
+.v b{cursor:pointer;padding:6px 8px 6px 0;margin:-6px 0}
 .verse.picked{background:rgba(255,161,0,.2)}
 .picked .chk{background:var(--o);border-color:var(--o)}
 .picked .chk::after{content:'✓';color:#fff;font-size:16px;position:absolute;inset:0;text-align:center;line-height:21px}
@@ -458,12 +458,10 @@ function row(ctx, [n, t, heading]) {
   div.id = 'v' + n; rowEls[n] = div;
   if (t == MERGED) body.classList.add('merged');
   body.append(t);
-  if (t != MERGED) {
-    const ai = button('✨AI 解經', e => { e.stopPropagation(); if (!sel) doAI() }, 'aibtn');
-    ai.addEventListener('contextmenu', e => e.stopPropagation());
-    body.append(ai);
-  }
-  p.append(el('span', '', 'chk'), el('b', ctx.chap + ':' + n), body);
+  const ref = el('b', ctx.chap + ':' + n);
+  ref.setAttribute('role', 'button'); ref.setAttribute('aria-label', '解經 ' + ctx.chap + ':' + n);
+  ref.onclick = e => { if (sel) return; e.stopPropagation(); if (longFired) { longFired = false; return } doAI() };
+  p.append(el('span', '', 'chk'), ref, body);
   box.hidden = true; paint();
 
   // 長按（手機）或右鍵（電腦）開啟選單
