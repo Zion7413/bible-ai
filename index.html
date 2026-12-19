@@ -672,7 +672,17 @@ $('top').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
 $('smaller').onclick = () => resize(-2);
 $('bigger').onclick = () => resize(2);
 resize(0);
-$('key').hidden = !!firebaseConfig;
+// 通行碼/金鑰按鈕預設隱藏：在設定小視窗的空白處連點 5 次才出現（關閉小視窗後再藏起來）
+$('key').hidden = true;
+{
+  let taps = 0, last = 0;
+  $('panel').addEventListener('click', e => {
+    if (firebaseConfig || e.target.closest('button,input,a')) return;
+    const now = Date.now(); taps = now - last < 1500 ? taps + 1 : 1; last = now;
+    if (taps >= 5) { taps = 0; $('key').hidden = false; toast('已顯示通行碼選項') }
+  });
+  new MutationObserver(() => { if ($('panel').hidden) $('key').hidden = true }).observe($('panel'), {attributes: true, attributeFilter: ['hidden']});
+}
 if (workerUrl) $('key').textContent = '輸入通行碼';
 $('key').onclick = askKey;
 show();
