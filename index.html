@@ -9,100 +9,199 @@
 <link rel="icon" href="icon-180.png">
 <title>AI 聖經</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--soft:#fff8ec;--line:#dee2e6;--o:#ffa100;--r:#dc3545;--ink:#212529}
+:root{color-scheme:light;--bg:#fffdf9;--soft:#fff6e8;--softline:#ffe2b3;--line:#efe8dc;--field:#faf7f1;--card:#fff;--ink:#1f2328;--sub:#333a42;--muted:#6b7280;--ref:#c8463b;--sheet:#2b2f33;--o:#ffa100;--od:#a85c00;--cta:#a85c00}
+@supports (color:color-mix(in srgb,red,blue)){
+  :root{--od:color-mix(in srgb,var(--o) 58%,#1a0d00);--cta:var(--od);--softline:color-mix(in srgb,var(--o) 24%,#fff)}
+}
+:root[data-theme=sepia]{--bg:#f8f1e2;--soft:#f1e6cc;--softline:#ecd9b4;--line:#e4d7ba;--field:#f3ead6;--card:#fdf8ec;--muted:#7a6a52;--sub:#4a3c28;--ink:#3b2f1e;--ref:#c0523f}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16181b;--soft:#23272c;--softline:#3a3428;--line:#30353c;--field:#20242a;--card:#1c1f23;--ink:#e6e3dd;--sub:#c9cfd6;--muted:#9aa3ad;--ref:#ff8a7a;--sheet:#0d0f11;--od:#ffb44d;--cta:#a85c00}
+@supports (color:color-mix(in srgb,red,blue)){
+  :root[data-theme=sepia]{--softline:color-mix(in srgb,var(--o) 28%,var(--soft))}
+  :root[data-theme=dark]{--od:color-mix(in srgb,var(--o) 72%,#fff);--cta:color-mix(in srgb,var(--o) 55%,#000);--softline:color-mix(in srgb,var(--o) 26%,var(--soft))}
+}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:1140px;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;padding:0 14px calc(90px + env(safe-area-inset-bottom))}
-button,input{font:inherit;font-size:16px;border-radius:5px;background:var(--bg);color:var(--ink)}
-button{cursor:pointer;border:1px solid var(--o)}
-button:disabled{opacity:.4}
-.solid{background:var(--o);color:#fff;padding:6px 14px}
-header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:3px solid var(--o);padding:calc(8px + env(safe-area-inset-top)) 0 8px;display:flex;gap:8px;align-items:center}
-header strong{flex:1;color:var(--o);font-size:19px}
-header button{padding:4px 10px}
-small{color:#6c757d;display:block;margin-top:24px}
-h1+small{margin:-6px 0 8px}
-.cols{display:grid;gap:20px}
-@media(min-width:860px){.cols{grid-template-columns:2fr 1fr}}
-.search{display:flex;margin:16px 0}
-.search input{flex:1;max-width:320px;min-width:0;padding:10px 14px;border:1px solid #ced4da;border-radius:5px 0 0 5px}
-.search button{color:var(--o);border-radius:0 5px 5px 0;padding:0 16px}
-.bar{background:var(--o);color:#fff;font-size:22px;padding:10px 14px;margin:16px 0}
-.books{display:flex;flex-wrap:wrap;gap:12px}
-.books button{border-color:var(--o);color:var(--o);padding:10px 16px;min-width:54px}
-.books button.on{background:var(--o);color:#fff}
-h3.group{color:var(--o);font-size:20px;font-weight:400;margin:14px 0 6px}
-h1{color:var(--o);font-size:30px;margin:20px 0 10px}
-.label{color:var(--o);font-size:21px}
-.chaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px}
-.chaps button{border-radius:0;color:var(--o);font-weight:700;font-size:20px;height:48px;padding:0}
-.chaps button.on{background:var(--o);color:#fff}
-.around{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;margin:16px 0;color:#666}
-.verse{border-bottom:1px solid var(--line);font-size:var(--size,18px)}
-.v{display:flex;gap:18px;padding:12px 8px;cursor:pointer}
-.v b{color:var(--r);min-width:3.2em;flex:none}
-.ai{margin:0 8px 12px;background:var(--o);color:#fff;padding:6px 16px}
-.box{border-left:4px solid var(--o);background:var(--soft);padding:10px 14px;margin:0 8px 14px;font-size:.92em}
-.box h3{font-size:1em;color:#b36f00;margin:8px 0 2px}
-.box p{margin:0;white-space:pre-wrap}
-.box small{margin:0}
-.box button{padding:4px 12px;margin-top:8px}
-nav{display:flex;justify-content:space-between;margin:20px 0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:1140px;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;padding:0 16px calc(92px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
+button,input{font:inherit;font-size:16px;color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 12px}
+button:disabled{opacity:.35}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--od);outline-offset:2px}
+.solid{background:var(--cta);border-color:var(--cta);color:#fff;padding:7px 14px;border-radius:12px;font-weight:700}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic16{width:15px;height:15px}
+#credit{display:block;max-width:740px;margin:26px auto 0;padding:0 2px;font-size:12px;line-height:1.6;color:var(--muted)}
+.loading,.err{color:var(--muted);font-size:14.5px;line-height:1.8}
 
-:root[data-theme=sepia]{--bg:#f7f0df;--soft:#efe4c8;--ink:#3b2f1e;--line:#ddceaa}
-:root[data-theme=dark]{color-scheme:dark;--bg:#16181b;--soft:#24272c;--ink:#e6e3dd;--line:#353a40;--r:#ff7b87}
-body{background:var(--bg);color:var(--ink);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-header{gap:10px}
-#title{border:0;color:var(--o);font-weight:700;font-size:17px;padding:4px 0;white-space:nowrap}
-header .search{margin:0 0 0 auto;flex:0 1 230px;min-width:0;display:flex}
-.sect{font-weight:700;color:var(--o);font-size:.95em;padding:14px 8px 0}
-header .search input{flex:1;min-width:0;max-width:none;padding:6px 10px}
-header .search button{padding:0 10px;white-space:nowrap;font-size:14px}
-#panel{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:560px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:2;background:var(--soft);border:1px solid var(--o);border-radius:8px;padding:10px;display:grid;gap:8px}
+/* 頂部列 */
+header{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:2px solid var(--o)}
+#title{border:0;background:none;color:var(--od);font-weight:700;font-size:17px;padding:4px 2px;white-space:nowrap;display:flex;align-items:center;gap:2px;border-radius:8px}
+header .search{margin:0 0 0 auto;flex:0 1 230px;min-width:0;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--field);border-radius:20px;padding:3px 4px 3px 11px}
+header .search:focus-within{border-color:var(--o)}
+header .search .ic{width:16px;height:16px;color:var(--muted)}
+header .search input{flex:1;min-width:0;border:0;background:none;padding:5px 2px;font-size:14px;outline:none;color:var(--ink)}
+header .search input::placeholder{color:var(--muted)}
+header .search button{border:0;background:var(--soft);color:var(--od);font-size:12px;font-weight:700;border-radius:14px;padding:4px 10px;white-space:nowrap}
+@media(max-width:420px){header .search{flex-basis:180px}#title{font-size:16px}}
+
+/* 設定面板 */
+#panel{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:430px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:6;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:10px;box-shadow:0 12px 34px rgba(0,0,0,.2)}
 #panel div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#panel div>span:first-child{font-size:12.5px;color:var(--muted);min-width:3.2em}
+#panel button{padding:5px 12px;font-size:14px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
 #panel #vers{display:flex;gap:6px;flex-wrap:wrap}
-#panel .on{background:var(--o);color:#fff}
-#panel button{padding:6px 14px}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:3;margin:0;display:flex;justify-content:center;gap:4px;background:var(--bg);border-top:2px solid var(--o);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-#bar button{flex:1;max-width:130px;min-width:0;border:0;font-size:12px;padding:4px 0;line-height:1.4;min-height:48px}
-.body{flex:1;min-width:0}
-.verse.marked{background:var(--soft)}
-details summary{cursor:pointer;margin:8px 0}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#333;color:#fff;padding:6px 18px;border-radius:20px;z-index:4}
+#panel #vers .on{background:var(--cta);border-color:var(--cta);color:#fff;font-weight:700}
+#panel [data-theme].on{background:var(--soft);border-color:var(--o);color:var(--od);font-weight:700}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0;margin:0 2px;background:none}
+.sw.cur{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.swpick{width:32px;height:28px;padding:0;border:1px solid var(--line);background:none;vertical-align:top;margin-left:4px;border-radius:7px}
+#key{justify-self:start}
+
+/* 版面 */
+main{display:block}
+main.read{max-width:740px;margin:0 auto}
+main.wide{max-width:none}
+
+/* 閱讀頁 */
+h1{color:var(--od);font-size:25px;line-height:1.35;margin:16px 0 6px;letter-spacing:.02em;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+h1 span{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.subrow{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.subrow .grow{flex:1}
+.ver{font-size:11.5px;color:var(--muted);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:1px 9px}
+.pinbtn{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--o);color:var(--od);background:var(--soft);border-radius:20px;font-size:12.5px;font-weight:700;padding:4px 12px;white-space:nowrap}
+.pinbtn .ic{width:15px;height:15px}
+details.quick{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 11px;margin:4px 0 6px;font-size:12.5px;color:var(--muted)}
+details.quick summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:7px 0;margin:0;color:var(--muted)}
+details.quick summary::-webkit-details-marker{display:none}
+details.quick summary .ic{width:14px;height:14px;transition:transform .2s}
+details.quick[open] summary .ic{transform:rotate(180deg)}
+details.quick .chaps{margin:2px 0 10px}
+.chaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.chaps button{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--sub);font-weight:600;font-size:16px;height:42px;padding:0}
+.chaps button.on{background:var(--soft);border-color:var(--o);color:var(--od);font-weight:700}
+.around{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;font-size:12px;color:var(--muted)}
+.around button{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:5px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sub);white-space:nowrap}
+.around button .ic{width:14px;height:14px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border:1px solid var(--softline);border-radius:10px;padding:8px 10px;margin-top:12px;font-size:12.5px;line-height:1.6}
+.banner b{color:var(--od)}
+.banner button{border:0;background:none;color:var(--od);font-weight:700;font-size:12.5px;text-decoration:underline;padding:2px 4px;white-space:nowrap}
+
+.verse{border-bottom:1px solid var(--line);font-size:var(--size,18px)}
+.v{display:flex;gap:10px;padding:12px 2px;cursor:pointer;align-items:flex-start}
+.v b{color:var(--ref);min-width:3.4em;flex:none;font-weight:600;font-size:.78em;padding-top:.35em;letter-spacing:0;-webkit-user-select:none;user-select:none}
+.body{flex:1;min-width:0;letter-spacing:.01em;line-height:1.9}
+@media(hover:hover){.v:hover{background:var(--field)}}
+.merged{color:var(--muted);font-style:italic}
+.verse.pinned,.verse.resumed{background:var(--soft);border-left:3px solid var(--o);border-radius:0 12px 12px 0}
+.verse.pinned .v,.verse.resumed .v{padding-left:9px}
+.pinmark{display:block;width:14px;height:14px;margin:5px 0 0;color:var(--od)}
+.favmark{display:block;width:14px;height:14px;margin:4px 0 0;color:var(--od);opacity:.85}
+.cont{display:block;font-size:.72em;font-weight:700;color:var(--od);line-height:1.5;margin-bottom:1px;letter-spacing:0}
+.sect{font-weight:700;color:var(--od);font-size:.82em;padding:10px 2px 0;letter-spacing:.03em}
+
+.box{margin:0 8px 12px;background:var(--soft);border-left:3px solid var(--o);border-radius:0 12px 12px 0;padding:10px 14px;font-size:.9em;line-height:1.8}
+.box h3{font-size:1em;color:var(--od);margin:8px 0 2px}
+.box p{margin:0;white-space:pre-wrap}
+.box small{display:block;margin:0;color:var(--muted);font-size:.88em}
+.box button{padding:4px 12px;margin-top:8px;font-size:.9em}
+
+/* 選取模式 */
 .v{-webkit-touch-callout:none}
 @media(pointer:coarse){.v{-webkit-user-select:none;user-select:none}}
-.chk{display:none;flex:none;width:26px;height:26px;border:2.5px solid #6b7b76;border-radius:50%;margin-top:3px;position:relative}
+.chk{display:none;flex:none;width:24px;height:24px;border:2px solid var(--muted);border-radius:50%;margin-top:2px;position:relative;background:var(--card)}
 .selecting .chk{display:block}
-.merged{color:#8a8f98;font-style:italic}
 .v b{cursor:pointer;padding:6px 8px 6px 0;margin:-6px 0}
-.verse.picked{background:rgba(255,161,0,.2)}
-.picked .chk{background:var(--o);border-color:var(--o)}
-.picked .chk::after{content:'✓';color:#fff;font-size:16px;position:absolute;inset:0;text-align:center;line-height:21px}
+.verse.picked{background:var(--soft)}
+.picked .chk{background:var(--cta);border-color:var(--cta)}
+.picked .chk::after{content:'✓';color:#fff;font-size:14px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 body.selecting{padding-bottom:190px}
-body.selecting #bar{display:none}
-#selbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);border:3px solid #1f3b36;border-radius:22px;padding:14px;max-width:560px;margin:0 auto}
-.selhead{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
-.selhead button{border:0;background:none;color:var(--ink);padding:4px 8px}
+body.selecting #bar,body.selecting .up{display:none}
+#selbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:7;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:14px;max-width:560px;margin:0 auto;box-shadow:0 12px 34px rgba(0,0,0,.22)}
+.selhead{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px;color:var(--ink)}
+.selhead button{border:0;background:none;color:var(--muted);padding:4px 8px}
 .pills{display:flex;gap:8px}
-.pills button{flex:1;background:var(--o);color:#fff;border:0;border-radius:20px;padding:8px 4px;font-weight:700;font-size:14px}
+.pills button,.pillink{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--cta);color:#fff;border:0;border-radius:18px;padding:9px 4px;font-weight:700;font-size:13.5px;text-align:center;text-decoration:none;white-space:nowrap}
 .pills button:disabled{opacity:.4}
-.pillink{flex:1;background:var(--o);color:#fff;border-radius:20px;padding:8px 4px;font-weight:700;font-size:14px;text-align:center;text-decoration:none}
-.sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0;margin:0 3px}.sw.cur{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}.swpick{width:34px;height:30px;padding:0;border:1px solid var(--line);background:none;vertical-align:top;margin-left:4px}
+.pills .ic,.pillink .ic{width:16px;height:16px}
+
+/* 收藏與搜尋結果 */
+.fhead{display:flex;align-items:center;gap:8px;margin:16px 0 2px;flex-wrap:wrap}
+.fh{font-size:23px;margin:0;color:var(--ink);font-weight:700;display:flex;align-items:center;gap:8px}
+.fh .ic{width:21px;height:21px;color:var(--od)}
+.cnt{margin-left:auto;font-size:12px;color:var(--od);background:var(--soft);border:1px solid var(--softline);border-radius:12px;padding:1px 10px;font-weight:700}
+.fsub{font-size:12px;color:var(--muted);margin-bottom:4px}
+.grp{display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--od);letter-spacing:.03em}
+.grp i{flex:1;height:1px;background:var(--line)}
+.res{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.75;color:var(--ink);cursor:pointer}
+.res:hover{background:var(--field)}
+.res b{color:var(--ref);font-weight:600;font-size:.86em;flex:none;padding-top:.26em;white-space:nowrap;min-width:3.4em;letter-spacing:0}
+.empty{color:var(--muted);font-size:14.5px;line-height:1.8;background:var(--field);border:1px dashed var(--line);border-radius:12px;padding:16px;margin-top:12px;text-align:center}
+
+/* 目錄 */
+.cols{display:grid;gap:22px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}}
+.go{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;background:var(--cta);background:linear-gradient(135deg,var(--cta),color-mix(in srgb,var(--cta),#fff 12%));color:#fff;border:0;border-radius:16px;padding:13px 14px;text-align:left;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.goic{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none}
+.goic .ic{width:17px;height:17px;fill:currentColor;stroke:none}
+.got{flex:1;display:flex;flex-direction:column;min-width:0}
+.go-main{font-size:18px;font-weight:700;line-height:1.45}
+.go-sub{font-size:12.5px;opacity:.94;line-height:1.5}
+.go .goc{width:19px;height:19px;opacity:.9}
+.go-note{font-size:12px;color:var(--muted);margin:7px 2px 0;line-height:1.6}
+.sechead{display:flex;align-items:center;gap:6px;margin:16px 0 9px;font-size:13.5px;font-weight:700;color:var(--od);letter-spacing:.04em}
+.sechead .ic{width:16px;height:16px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.books button{border:1px solid var(--line);background:var(--card);border-radius:10px;color:var(--sub);font-size:13.5px;padding:8px 4px;white-space:nowrap;font-weight:400;min-width:0}
+.books button.on{background:var(--soft);border-color:var(--o);color:var(--od);font-weight:700}
+.books.short{display:flex;flex-wrap:wrap;gap:6px}
+.books.short button{padding:4px 8px;font-size:12.5px;border-radius:8px;min-width:0}
+h3.group{color:var(--od);font-size:13px;font-weight:700;margin:12px 0 5px;letter-spacing:.03em}
+
+/* 底部列與浮動鈕 */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:2px;background:var(--bg);border-top:1px solid var(--line);padding:5px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.05)}
+#bar .it{flex:1;max-width:130px;min-width:0;border:0;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;line-height:1.3;color:var(--sub);padding:5px 0 4px;min-height:48px;white-space:nowrap}
+#bar .it .ic{width:21px;height:21px}
+#bar .it.acc{color:var(--od)}
+#bar .it.on{background:var(--soft);color:var(--od);font-weight:700}
+.up{position:fixed;right:max(14px,calc(50% - 372px));bottom:calc(78px + env(safe-area-inset-bottom));z-index:4;width:40px;height:40px;border-radius:50%;background:var(--bg);border:1px solid var(--line);box-shadow:0 3px 12px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;color:var(--od);padding:0}
+.up .ic{width:18px;height:18px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--sheet);color:#fff;padding:7px 18px;border-radius:20px;z-index:20;font-size:13px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+
+/* 選單與圖卡視窗 */
 .overlay{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
-.sheet{background:var(--bg);color:var(--ink);border:3px solid #1f3b36;border-radius:22px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
-.sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:700}
-.sheet .x{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:18px;padding:0}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.tile{border:2px solid #1f3b36;border-radius:16px;min-height:64px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:10px 6px;font-size:16px;font-weight:700;color:#1f2d2b;white-space:nowrap}
-.tile i{font-style:normal;font-size:22px;line-height:1;order:-1}
-.c0{background:#8ecfe9}.c1{background:#f0b13a}.c2{background:#ef6b4f;color:#fff}.c3{background:#bfe8d6}.c4{background:#f5eccb}
-.sheet img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
-.sheet .hint{font-size:13px;color:#6c757d;margin:8px 0 12px}
-#toast{z-index:20}
+.sheet{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:16px 18px;width:100%;max-width:420px;max-height:92vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;color:var(--od)}
+.sheet .x{width:36px;height:36px;border-radius:50%;border:0;background:var(--field);color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+.sheet .x .ic{width:16px;height:16px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{border:1px solid var(--line);border-radius:14px;min-height:58px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;padding:10px 6px;font-size:15px;font-weight:700;color:var(--ink);background:var(--field)}
+.tile .ic{width:19px;height:19px;color:var(--od)}
+.tile.pin{grid-column:1/-1;background:var(--soft);border-color:var(--softline);color:var(--od)}
+.sheet img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.sheet .hint{font-size:13px;color:var(--muted);margin:8px 0 12px}
 </style>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-chevL" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-chevR" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-chevD" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><line x1="5" y1="4" x2="19" y2="4"/><line x1="12" y1="20" x2="12" y2="9"/><polyline points="6 14 12 8 18 14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
+  <symbol id="i-checkSq" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+</svg>
 <header>
   <button id="title" aria-label="選擇章節">AI聖經</button>
-  <form id="find" class="search"><input type="search" placeholder="搜尋…" aria-label="搜尋經文"><button>搜尋聖經</button></form>
+  <form id="find" class="search"><svg class="ic"><use href="#i-search"/></svg><input type="search" placeholder="搜尋經文" aria-label="搜尋經文"><button>搜尋</button></form>
 </header>
 <div id="panel" hidden>
   <div><span>譯本</span><span id="vers"></span></div>
@@ -115,15 +214,19 @@ body.selecting #bar{display:none}
 <div id="toast" role="status" hidden></div>
 <div id="selbar" hidden>
   <div class="selhead"><span id="selcount"></span><button id="selcancel">取消</button></div>
-  <div class="pills"><button id="selcopy">📋 複製</button><button id="selshare">📤 分享</button><button id="selcard">🖼 圖卡</button></div>
+  <div class="pills">
+    <button id="selcopy"><svg class="ic"><use href="#i-copy"/></svg>複製</button>
+    <button id="selshare"><svg class="ic"><use href="#i-share"/></svg>分享</button>
+    <button id="selcard"><svg class="ic"><use href="#i-image"/></svg>圖卡</button>
+  </div>
 </div>
+<button id="top" class="up" aria-label="回到頂端" hidden><svg class="ic"><use href="#i-up"/></svg></button>
 <nav id="bar">
-  <button id="prev">‹<br>上一章</button>
-  <button id="menu">📚<br>目錄</button>
-  <button id="favs">★<br>收藏</button>
-  <button id="set">⚙<br>設定</button>
-  <button id="top" aria-label="回到頂端">︽<br>頂端</button>
-  <button id="next">›<br>下一章</button>
+  <button id="prev" class="it acc" aria-label="上一章"><svg class="ic"><use href="#i-chevL"/></svg><span>上一章</span></button>
+  <button id="menu" class="it"><svg class="ic"><use href="#i-book"/></svg><span>目錄</span></button>
+  <button id="favs" class="it"><svg class="ic"><use href="#i-star"/></svg><span>收藏</span></button>
+  <button id="set" class="it"><svg class="ic"><use href="#i-sliders"/></svg><span>設定</span></button>
+  <button id="next" class="it acc" aria-label="下一章"><svg class="ic"><use href="#i-chevR"/></svg><span>下一章</span></button>
 </nav>
 <small id="credit"></small>
 <script type="module">
@@ -260,6 +363,12 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
+// 單線 SVG 圖示（符號定義在頁面最上方）
+function icon(name, cls = 'ic') {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  return t.content.firstChild;
+}
 const FIELDS = [['meaning', '經文意思'], ['background', '背景'], ['words', '字詞'], ['application', '應用']];
 // 從還沒收完的 JSON 文字中，取出目前已有的欄位內容
 function partial(text) {
@@ -314,16 +423,83 @@ async function explain(ctx, n, t, box, fresh) {
   }
   delete box.dataset.busy;
 }
+// 收藏：依聖經章節順序（書卷 → 章 → 節）排列
+const cmpMark = (a, b) => { const A = a.id.split(':').map(Number), B = b.id.split(':').map(Number); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
 let marks = [];
 try { marks = JSON.parse(local.get('marks') || '[]') } catch {}
+marks.sort(cmpMark);
 function toast(m) {
   $('toast').textContent = m; $('toast').hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 1800);
 }
+
+// 續讀位置：pin = 手動按「記住這裡」；pos = 自動記住最後讀到的章節與節數
+let auto = (() => {
+  const raw = local.get('pos');
+  if (raw.startsWith('{')) { try { const p = JSON.parse(raw); if (p && p.b && p.c) return {b: +p.b, c: +p.c, v: +p.v || 1, at: +p.at || 0} } catch {} }
+  const [b, c] = raw.split(':').map(Number);
+  return b && c ? {b, c, v: 1, at: 0} : null;
+})();
+function getPin() {
+  try {
+    const p = JSON.parse(local.get('pin') || 'null');
+    if (p && p.b >= 1 && p.b <= 66 && p.c >= 1 && p.c <= CHAPS[p.b - 1] && p.v >= 1) return p;
+  } catch {}
+  return null;
+}
+function resumeTarget() {
+  const p = getPin();
+  if (p) return {book: p.b, chap: p.c, verse: p.v, at: p.at || 0, manual: true};
+  if (auto && auto.b >= 1 && auto.b <= 66 && auto.c >= 1) {
+    const chap = Math.min(auto.c, CHAPS[auto.b - 1]);
+    return {book: auto.b, chap, verse: Math.max(1, auto.v || 1), at: auto.at || 0, manual: false};
+  }
+  return null;
+}
+const savePos = (b, c, v, at = Date.now()) => { auto = {b, c, v, at}; local.set('pos', JSON.stringify(auto)); };
+function savePin(b, c, v) {
+  local.set('pin', JSON.stringify({b, c, v, ver, at: Date.now()}));
+  updatePins();
+  toast(`已記住：${NAMES[b - 1]} ${c}:${v}`);
+}
+function relTime(at) {
+  if (!at) return '';
+  const s = Math.max(0, (Date.now() - at) / 1000);
+  if (s < 60) return '剛剛';
+  if (s < 3600) return Math.floor(s / 60) + ' 分鐘前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小時前';
+  if (s < 86400 * 7) return Math.floor(s / 86400) + ' 天前';
+  const d = new Date(at); return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+}
+
 let sel = null, cur = null, openBox = null, lastTouch = 0;
 // 同一時間只保留一節的 AI 解經，換到別節就收起上一節
 function closeOpen() { if (openBox) { openBox.hidden = true; openBox = null } }
-const rowEls = {};
+const rowEls = {}, paintRow = {};
+// 目前讀到的節：以畫面中線為準；在章首算第 1 節、捲到底算最後一節
+function readVerse() {
+  const ns = Object.keys(rowEls).map(Number);
+  if (!ns.length) return 1;
+  if (scrollY < 40) return ns[0];
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 8) return ns[ns.length - 1];
+  const line = innerHeight / 2;
+  for (const n of ns) if (rowEls[n].getBoundingClientRect().bottom > line) return n;
+  return ns[ns.length - 1];
+}
+function trackVerse() {
+  if (!cur || !Object.keys(rowEls).length) return;
+  if (lockV) { if (Math.abs(scrollY - lockY) < 24) return; lockV = 0 }
+  const v = readVerse();
+  if (!auto || auto.b != cur.book || auto.c != cur.chap || auto.v != v) savePos(cur.book, cur.chap, v);
+}
+let trackT = 0;
+addEventListener('scroll', () => { if (trackT) return; trackT = setTimeout(() => { trackT = 0; trackVerse() }, 250) }, {passive: true});
+const flushPos = () => trackVerse();
+addEventListener('pagehide', flushPos);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'hidden') flushPos() });
+function updatePins() { for (const k in paintRow) paintRow[k]() }
+function setBar(id) { for (const b of ['prev', 'menu', 'favs', 'set', 'next']) $(b).classList.toggle('on', b === id) }
+function setTitle(text, chev) { const t = $('title'); t.replaceChildren(text); if (chev) t.append(icon('chevD', 'ic ic16')) }
 const verLabel = v => VERSIONS.find(x => x[0] == v)[1];
 function ranges(nums) {
   const out = [];
@@ -361,16 +537,19 @@ function modal(nodes) {
 function openMenu(ctx, n, api) {
   closeOpen();
   let close;
-  const top = el('div', '', 'top'), x = button('✕', () => close(), 'x');
-  x.setAttribute('aria-label', '關閉');
+  const top = el('div', '', 'top'), x = button('', () => close(), 'x');
+  x.append(icon('x')); x.setAttribute('aria-label', '關閉');
   top.append(el('span', `${NAMES[ctx.book - 1]} · ${ctx.chap}:${n}`), x);
   const tiles = el('div', '', 'tiles');
-  for (const [icon, label, fn, c] of [
-    ['🔖', api.saved() ? '取消收藏' : '收藏', api.toggle, 'c0'], ['📋', '複製', () => copyText(textOf(ctx, [n])), 'c1'],
-    ['📤', '分享', () => shareText(ctx, [n]), 'c3'], ['☑️', '選多節', () => selectStart(n), 'c4']]) {
-    const b = button(label, () => { close(); fn() }, 'tile ' + c);
-    b.append(el('i', icon)); tiles.append(b);
-  }
+  const add = (ic, label, fn, cls = '') => {
+    const b = button(label, () => { close(); fn() }, 'tile ' + cls);
+    b.prepend(icon(ic)); tiles.append(b);
+  };
+  add('pin', '記住這裡', api.pin, 'pin');
+  add('bookmark', api.saved() ? '取消收藏' : '收藏', api.toggle);
+  add('copy', '複製', () => copyText(textOf(ctx, [n])));
+  add('share', '分享', () => shareText(ctx, [n]));
+  add('checkSq', '選多節', () => selectStart(n));
   close = modal([top, tiles]);
 }
 
@@ -430,42 +609,52 @@ async function cardFlow(ctx, nums) {
   if (!blob) return toast('選的節數太多，請減少後再製作圖卡');
   const url = URL.createObjectURL(blob), file = new File([blob], 'bible-card.png', {type: 'image/png'});
   let close;
-  const top = el('div', '', 'top'), x = button('✕', () => close(), 'x'), img = el('img'), pills = el('div', '', 'pills');
-  x.setAttribute('aria-label', '關閉'); img.src = url; img.alt = '經文圖卡';
+  const top = el('div', '', 'top'), x = button('', () => close(), 'x'), img = el('img'), pills = el('div', '', 'pills');
+  x.append(icon('x')); x.setAttribute('aria-label', '關閉'); img.src = url; img.alt = '經文圖卡';
   top.append(el('span', '圖卡'), x);
-  if (navigator.canShare?.({files: [file]}))
-    pills.append(button('📤 分享圖卡', async () => {
+  if (navigator.canShare?.({files: [file]})) {
+    const sh = button('', async () => {
       try { await navigator.share({files: [file]}) } catch (e) { if (e.name != 'AbortError') toast('無法開啟分享') }
-    }));
-  const save = el('a', '⬇ 儲存'); save.href = url; save.download = 'bible-card.png';
-  save.className = 'pillink'; pills.append(save);
+    });
+    sh.append(icon('share'), '分享圖卡'); pills.append(sh);
+  }
+  const save = el('a', '', 'pillink'); save.href = url; save.download = 'bible-card.png';
+  save.append(icon('download'), '儲存'); pills.append(save);
   close = modal([top, img, el('div', '可長按圖片儲存到相簿', 'hint'), pills]);
 }
 
 function row(ctx, [n, t, heading]) {
   const div = el('div', '', 'verse'), p = el('div', '', 'v'), body = el('span', '', 'body'), box = el('div', '', 'box');
   const id = `${ctx.book}:${ctx.chap}:${n}`, saved = () => marks.some(m => m.id == id);
-  const paint = () => div.classList.toggle('marked', saved());
+  const pm = icon('pin', 'ic pinmark'), sm = icon('star', 'ic favmark');
+  const paint = () => {
+    const p = getPin(), on = !!(p && p.b == ctx.book && p.c == ctx.chap && p.v == n);
+    div.classList.toggle('pinned', on); pm.style.display = on ? '' : 'none';
+    const fav = saved(); sm.style.display = fav ? '' : 'none';
+  };
   const doAI = () => {
     if (t == MERGED) return toast('這節併於上節，請看上一節的解經');
     closeOpen(); box.hidden = false; openBox = box;
     explain(ctx, n, t, box); box.scrollIntoView({block: 'nearest'});
   };
   const toggleMark = () => {
-    marks = saved() ? marks.filter(m => m.id != id) : [{id, t}, ...marks];
+    marks = saved() ? marks.filter(m => m.id != id) : [...marks, {id, t}].sort(cmpMark);
     local.set('marks', JSON.stringify(marks)); paint(); toast(saved() ? '已收藏' : '已取消收藏');
   };
-  div.id = 'v' + n; rowEls[n] = div;
+  div.id = 'v' + n; rowEls[n] = div; paintRow[n] = paint;
   if (t == MERGED) body.classList.add('merged');
+  if (ctx.resume === n) { div.classList.add('resumed'); body.append(el('span', '▶ 從這裡繼續', 'cont')); }
   body.append(t);
   const ref = el('b', ctx.chap + ':' + n);
+  sm.style.display = pm.style.display = 'none';
+  ref.append(sm, pm);
   ref.setAttribute('role', 'button'); ref.setAttribute('aria-label', '解經 ' + ctx.chap + ':' + n);
   ref.onclick = e => { if (sel) return; e.stopPropagation(); if (longFired) { longFired = false; return } doAI() };
   p.append(el('span', '', 'chk'), ref, body);
   box.hidden = true; paint();
 
   // 長按（手機）或右鍵（電腦）開啟選單
-  const api = {saved, toggle: toggleMark, ai: doAI};
+  const api = {saved, toggle: toggleMark, ai: doAI, pin: () => savePin(ctx.book, ctx.chap, n)};
   let timer, sx, sy, longFired = false;
   p.addEventListener('touchstart', e => {
     lastTouch = Date.now();
@@ -518,18 +707,32 @@ function clean(raw) {
   if ((!/[\u3400-\u9fff]/.test(text) && text.length <= 6) || /^[（(［\[【]?\s*(併入|併於|合併於?|同)上[一]?節\s*[）)］\]】]?$/.test(text)) text = MERGED;
   return {text, heading: heads.join('　')};
 }
-let seq = 0;
-async function show(focus) {
-  const {book, chap} = pos, mine = ++seq;
-  selectEnd(); openBox = null; for (const k in rowEls) delete rowEls[k];
-  local.set('pos', book + ':' + chap);
+let seq = 0, lockV = 0, lockY = 0;
+async function show(focus, opts = {}) {
+  const {book, chap} = pos, mine = ++seq, resume = !!opts.resume;
+  selectEnd(); closeOpen(); openBox = null; cur = null; lockV = 0;
+  for (const k in rowEls) delete rowEls[k];
+  for (const k in paintRow) delete paintRow[k];
+  setBar(''); $('panel').hidden = true; $('top').hidden = false;
+  $('text').className = 'read';
   $('prev').disabled = book == 1 && chap == 1;
   $('next').disabled = book == 66 && chap == CHAPS[65];
-  $('title').textContent = `${NAMES[book - 1]} ${chap} ▾`;
-  const picker = el('details'); picker.open = innerWidth >= 860;
-  picker.append(el('summary', '章節快速選擇', 'label'), chapterGrid(book));
-  const head = [el('h1', `🔖 ${NAMES[book - 1]}　第${chap}章`), el('small', verName()), picker, around(book)];
-  $('text').replaceChildren(...head, el('p', '經文載入中…'));
+  setTitle(`${NAMES[book - 1]} ${chap}`, true);
+  const picker = el('details', '', 'quick'); picker.open = innerWidth >= 860;
+  const sum = el('summary'); sum.append(el('span', '章節快速選擇'), icon('chevD')); picker.append(sum, chapterGrid(book));
+  const h1 = el('h1'); h1.append(NAMES[book - 1] + ' ', el('span', `第 ${chap} 章`));
+  const pinBtn = button('', () => { if (cur) savePin(cur.book, cur.chap, readVerse()) }, 'pinbtn');
+  pinBtn.append(icon('pin'), '記住這裡');
+  const sub = el('div', '', 'subrow'); sub.append(el('span', verName(), 'ver'), el('span', '', 'grow'), pinBtn);
+  const head = [];
+  if (resume && focus) {
+    const banner = el('div', '', 'banner'), bs = el('span');
+    bs.append('已回到上次讀到的地方：', el('b', `${NAMES[book - 1]} ${chap}:${focus}`));
+    banner.append(bs, button('回到章首', () => scrollTo({top: 0, behavior: 'smooth'})));
+    head.push(banner);
+  }
+  head.push(h1, sub, picker, around(book));
+  $('text').replaceChildren(...head, el('p', '經文載入中…', 'loading'));
   scrollTo(0, 0);
   const myVer = ver, vkey = `v:${myVer}:${book}:${chap}`;
   let verses = await load(vkey);
@@ -544,9 +747,15 @@ async function show(focus) {
   }
   if (verses) verses = verses.map(([n, t]) => { const c = clean(t); return [n, c.text, c.heading] });
   if (mine != seq) return;
-  cur = {book, chap, verses, ver: myVer};
-  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row(cur, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`)]));
-  if (focus) $('v' + focus)?.scrollIntoView({block: 'center'});
+  cur = {book, chap, verses, ver: myVer, resume: resume ? focus : 0};
+  $('text').replaceChildren(...head, ...(verses ? verses.map(v => row(cur, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`, 'err')]));
+  for (const k in paintRow) paintRow[k]();
+  savePos(book, chap, focus || 1);
+  if (focus) {
+    $('v' + focus)?.scrollIntoView({block: 'center'});
+    lockV = focus; lockY = scrollY;   // 定位後先鎖住，避免程式捲動被誤記成別的節
+  }
+  if (resume && focus) toast(`已回到上次讀到的地方：${NAMES[book - 1]} ${chap}:${focus}`);
 }
 const GROUPS = [['摩西五經', 1, 5], ['歷史', 6, 17], ['詩歌', 18, 22], ['大先知書', 23, 27], ['小先知書', 28, 39],
   ['歷史.四福音', 40, 43], ['歷史', 44, 44], ['保羅書信', 45, 57], ['一般書信', 58, 65], ['異象', 66, 66]];
@@ -554,7 +763,7 @@ function button(label, click, cls) {
   const b = el('button', label, cls); b.onclick = click; return b;
 }
 function books(from, to, short) {
-  const g = el('div', '', 'books');
+  const g = el('div', '', 'books' + (short ? ' short' : ''));
   for (let b = from; b <= to; b++) {
     const x = button(short ? ABBR[b - 1] : NAMES[b - 1], () => { pos = {book: b, chap: 1}; show() }, b == pos.book ? 'on' : '');
     if (short) x.setAttribute('aria-label', NAMES[b - 1] + '（快速）');
@@ -569,38 +778,62 @@ function chapterGrid(book) {
 }
 function around(book) {
   const d = el('div', '', 'around');
-  d.append(el('span', '上下篇聖經查閱：'));
-  for (const [b, mark] of [[book - 1, '⏮ '], [book + 1, '⏭ ']])
-    if (NAMES[b - 1]) d.append(button(mark + NAMES[b - 1], () => { pos = {book: b, chap: 1}; show() }, 'solid'));
-  d.append(button('📚 回到目錄', contents, 'solid'));
+  d.append(el('span', '上下篇'));
+  if (NAMES[book - 2]) { const b = button(NAMES[book - 2], () => { pos = {book: book - 1, chap: 1}; show() }); b.prepend(icon('chevL', 'ic ic16')); d.append(b) }
+  const m = button('目錄', contents); m.prepend(icon('book', 'ic ic16')); d.append(m);
+  if (NAMES[book]) { const b = button(NAMES[book], () => { pos = {book: book + 1, chap: 1}; show() }); b.append(icon('chevR', 'ic ic16')); d.append(b) }
   return d;
 }
-function page(nodes) {
-  seq++; selectEnd();
-  $('title').textContent = 'AI聖經';
+function page(nodes, wide) {
+  seq++; selectEnd(); closeOpen(); openBox = null; cur = null; lockV = 0;
+  for (const k in rowEls) delete rowEls[k];
+  for (const k in paintRow) delete paintRow[k];
+  setTitle('AI聖經');
   $('prev').disabled = $('next').disabled = true;
-  $('panel').hidden = true;
+  $('panel').hidden = true; $('top').hidden = true;
+  $('text').className = wide ? 'wide' : 'read';
   $('text').replaceChildren(...nodes); scrollTo(0, 0);
+  setBar('');
 }
+const secHead = (ic, text) => { const d = el('div', '', 'sechead'); d.append(icon(ic), text); return d };
 $('find').onsubmit = e => { e.preventDefault(); const q = e.target.elements[0].value.trim(); if (q) { e.target.elements[0].blur(); search(q) } };
 function contents() {
-  const cols = el('div', '', 'cols'), main = el('div'), side = el('div');
-  main.append(button(`▶ 繼續閱讀：${NAMES[pos.book - 1]} 第${pos.chap}章`, () => show(), 'solid'), el('div', '📘 新約聖經：', 'bar'), books(40, 66), el('div', '📘 舊約聖經：', 'bar'), books(1, 39));
-  side.append(el('div', '🏷 快速導覽', 'bar'), ...GROUPS.flatMap(([name, from, to]) => [el('h3', name + '：', 'group'), books(from, to, true)]));
+  const cols = el('div', '', 'cols'), main = el('div'), side = el('div', '', 'side');
+  const t = resumeTarget();
+  const go = el('button', '', 'go'), goic = el('span', '', 'goic'), got = el('span', '', 'got');
+  goic.append(icon('play'));
+  got.append(el('span', t ? '繼續閱讀' : '開始閱讀', 'go-main'), el('span', t ? `${NAMES[t.book - 1]} ${t.chap}:${t.verse}${t.at ? ' ・ ' + relTime(t.at) : ''}` : `${NAMES[pos.book - 1]} 第${pos.chap}章`, 'go-sub'));
+  go.append(goic, got, icon('chevR', 'ic goc'));
+  go.onclick = t ? () => { pos = {book: t.book, chap: t.chap}; show(t.verse, {resume: true}) } : () => show();
+  main.append(go, el('p', '還沒按過「記住這裡」時，會自動記住上次讀到的章節與節數；按了就會固定在那裡，直到你再按一次。', 'go-note'),
+    secHead('book', '新約聖經'), books(40, 66), secHead('book', '舊約聖經'), books(1, 39));
+  side.append(secHead('book', '快速導覽'), ...GROUPS.flatMap(([name, from, to]) => [el('h3', name, 'group'), books(from, to, true)]));
   cols.append(main, side);
-  page([cols]);
+  page([cols], true); setBar('menu');
 }
 function favorites() {
-  page([el('h1', '★ 我的收藏'), ...(marks.length ? marks.map(m => {
-    const [book, chap, sec] = m.id.split(':').map(Number);
-    const d = el('div', '', 'verse'), p = el('div', '', 'v');
-    p.append(el('b', `${ABBR[book - 1]} ${chap}:${sec}`), el('span', clean(m.t).text, 'body'));
-    p.onclick = () => { pos = {book, chap}; show(sec) };
-    d.append(p); return d;
-  }) : [el('p', '還沒有收藏。點任一節經文，再按「☆ 收藏」。')])]);
+  const nodes = [], head = el('div', '', 'fhead'), h = el('h1', '', 'fh');
+  h.append(icon('star'), '我的收藏');
+  head.append(h, el('span', `${marks.length} 節`, 'cnt'));
+  nodes.push(head);
+  if (!marks.length) nodes.push(el('p', '還沒有收藏。長按（手機）或按右鍵（電腦）任一節經文，選「收藏」就會出現在這裡。', 'empty'));
+  else {
+    nodes.push(el('div', '依聖經章節順序排列（舊約 → 新約）', 'fsub'));
+    let last = 0;
+    for (const m of [...marks].sort(cmpMark)) {
+      const [book, chap, sec] = m.id.split(':').map(Number);
+      if (!NAMES[book - 1]) continue;
+      if (book != last) { const g = el('div', '', 'grp'); g.append(el('span', NAMES[book - 1]), el('i')); nodes.push(g); last = book }
+      const d = el('div', '', 'res');
+      d.append(el('b', `${chap}:${sec}`), el('span', clean(m.t).text));
+      d.onclick = () => { pos = {book, chap}; show(sec) };
+      nodes.push(d);
+    }
+  }
+  page(nodes); setBar('favs');
 }
 async function search(q) {
-  page([el('h1', `搜尋：${q}`), el('p', '搜尋中…')]);
+  page([el('h1', `搜尋：${q}`), el('p', '搜尋中…', 'loading')]);
   const mine = seq;
   try {
     const query = new URLSearchParams({VERSION: ver, q, orig: 0, RANGE: 0, limit: 100, gb: 0});
@@ -608,14 +841,14 @@ async function search(q) {
     const hits = (await r.json()).record.filter(x => ABBR.includes(x.chineses));
     if (mine != seq) return;
     const rows = hits.map(x => {
-      const d = el('div', '', 'verse'), p = el('div', '', 'v');
-      p.append(el('b', `${x.chineses} ${x.chap}:${x.sec}`), el('span', clean(x.bible_text).text));
-      p.onclick = () => { pos = {book: ABBR.indexOf(x.chineses) + 1, chap: +x.chap}; show(+x.sec) };
-      d.append(p); return d;
+      const book = ABBR.indexOf(x.chineses) + 1, d = el('div', '', 'res');
+      d.append(el('b', `${NAMES[book - 1]} ${x.chap}:${x.sec}`), el('span', clean(x.bible_text).text));
+      d.onclick = () => { pos = {book, chap: +x.chap}; show(+x.sec) };
+      return d;
     });
-    page([el('h1', `搜尋：${q}`), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文'), ...rows]);
+    page([el('h1', `搜尋：${q}`), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文', 'loading'), ...rows]);
   } catch {
-    if (mine == seq) page([el('h1', `搜尋：${q}`), el('p', '搜尋失敗，請檢查網路後再試。')]);
+    if (mine == seq) page([el('h1', `搜尋：${q}`), el('p', '搜尋失敗，請檢查網路後再試。', 'loading')]);
   }
 }
 function step(d) {
@@ -630,8 +863,8 @@ function resize(d) {
   size = Math.min(30, Math.max(14, size + d));
   $('text').style.setProperty('--size', size + 'px'); local.set('size', size);
 }
-const [b0, c0] = (local.get('pos') || '40:1').split(':');
-let pos = {book: +b0, chap: +c0};
+const boot = resumeTarget();
+let pos = boot ? {book: boot.book, chap: boot.chap} : {book: 40, chap: 1};
 $('menu').onclick = contents;
 $('favs').onclick = favorites;
 $('title').onclick = () => { const d = document.querySelector('details'); if (d) { d.open = true; d.scrollIntoView({block: 'center'}) } else contents() };
@@ -655,7 +888,10 @@ function drawSwatches() {
   p.onchange = () => setAccent(p.value); box.append(p);
 }
 setAccent(accent());
-function theme(t) { document.documentElement.dataset.theme = t; local.set('theme', t) }
+function theme(t) {
+  document.documentElement.dataset.theme = t; local.set('theme', t);
+  document.querySelectorAll('[data-theme]').forEach(b => { if (b.tagName == 'BUTTON') b.classList.toggle('on', b.dataset.theme == t) });
+}
 document.querySelectorAll('[data-theme]').forEach(b => { if (b.tagName == 'BUTTON') b.onclick = () => theme(b.dataset.theme) });
 theme(local.get('theme') || 'light');
 // 左右滑動換章
@@ -685,7 +921,7 @@ $('key').hidden = true;
 }
 if (workerUrl) $('key').textContent = '輸入通行碼';
 $('key').onclick = askKey;
-show();
+if (boot) show(boot.verse, {resume: true}); else show();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </html>
