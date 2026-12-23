@@ -126,15 +126,17 @@ body.selecting #bar,body.selecting .up{display:none}
 
 /* 收藏與搜尋結果 */
 .fhead{display:flex;align-items:center;gap:8px;margin:16px 0 2px;flex-wrap:wrap}
-.fh{font-size:23px;margin:0;color:var(--ink);font-weight:700;display:flex;align-items:center;gap:8px}
+.fh{font-size:calc(23px * var(--k,1));margin:0;color:var(--ink);font-weight:700;display:flex;align-items:center;gap:8px}
 .fh .ic{width:21px;height:21px;color:var(--od)}
-.cnt{margin-left:auto;font-size:12px;color:var(--od);background:var(--soft);border:1px solid var(--softline);border-radius:12px;padding:1px 10px;font-weight:700}
-.fsub{font-size:12px;color:var(--muted);margin-bottom:4px}
-.grp{display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--od);letter-spacing:.03em}
+.cnt{margin-left:auto;font-size:calc(12px * var(--k,1));color:var(--od);background:var(--soft);border:1px solid var(--softline);border-radius:12px;padding:1px 10px;font-weight:700}
+.fsub{font-size:calc(12.5px * var(--k,1));color:var(--muted);margin-bottom:8px}
+.grp{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font-size:calc(13px * var(--k,1));font-weight:700;color:var(--od);letter-spacing:.03em}
 .grp i{flex:1;height:1px;background:var(--line)}
 .res{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.75;color:var(--ink);cursor:pointer}
 .res:hover{background:var(--field)}
 .res b{color:var(--ref);font-weight:600;font-size:.86em;flex:none;padding-top:.26em;white-space:nowrap;min-width:3.4em;letter-spacing:0}
+/* 收藏頁：字體跟閱讀頁同一個設定（--size），預設 18px */
+.res.fav{gap:12px;padding:14px 2px;font-size:var(--size,18px);line-height:1.85}
 .empty{color:var(--muted);font-size:14.5px;line-height:1.8;background:var(--field);border:1px dashed var(--line);border-radius:12px;padding:16px;margin-top:12px;text-align:center}
 
 /* 目錄 */
@@ -217,7 +219,7 @@ h3.group{color:var(--od);font-size:calc(14.5px * var(--k,1));font-weight:700;mar
 </header>
 <div id="panel" hidden>
   <div><span>譯本</span><span id="vers"></span></div>
-  <div><span>字體</span><button id="smaller" aria-label="縮小字體" title="字體縮小（經文與目錄）">A−</button><button id="bigger" aria-label="放大字體" title="字體放大（經文與目錄）">A+</button></div>
+  <div><span>字體</span><button id="smaller" aria-label="縮小字體" title="字體縮小（經文、目錄與收藏）">A−</button><button id="bigger" aria-label="放大字體" title="字體放大（經文、目錄與收藏）">A+</button></div>
   <div><span>背景</span><button data-theme="light">白色</button><button data-theme="sepia">護眼</button><button data-theme="dark">夜間</button></div>
   <div><span>主題色</span><span id="swatches"></span></div>
   <button id="syncbtn">收藏同步</button>
@@ -1005,7 +1007,7 @@ function favorites() {
       const [book, chap, sec] = m.id.split(':').map(Number);
       if (!NAMES[book - 1]) continue;
       if (book != last) { const g = el('div', '', 'grp'); g.append(el('span', NAMES[book - 1]), el('i')); nodes.push(g); last = book }
-      const d = el('div', '', 'res');
+      const d = el('div', '', 'res fav');
       d.append(el('b', `${chap}:${sec}`), el('span', clean(m.t).text));
       d.onclick = () => { pos = {book, chap}; show(sec) };
       nodes.push(d);
