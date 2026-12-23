@@ -137,6 +137,10 @@ body.selecting #bar,body.selecting .up{display:none}
 .res b{color:var(--ref);font-weight:600;font-size:.86em;flex:none;padding-top:.26em;white-space:nowrap;min-width:3.4em;letter-spacing:0}
 /* 收藏頁：字體跟閱讀頁同一個設定（--size），預設 18px */
 .res.fav{gap:12px;padding:14px 2px;font-size:var(--size,18px);line-height:1.85}
+/* 收藏頁的「繼續閱讀」卡片：字體跟目錄頁按鈕一樣，隨 A−/A+ 放大 */
+.fgo{margin:12px 0 6px}
+.fgo .go-main{font-size:calc(20px * var(--k,1))}
+.fgo .go-sub{font-size:calc(14px * var(--k,1))}
 .empty{color:var(--muted);font-size:14.5px;line-height:1.8;background:var(--field);border:1px dashed var(--line);border-radius:12px;padding:16px;margin-top:12px;text-align:center}
 
 /* 目錄 */
@@ -999,6 +1003,15 @@ function favorites() {
   h.append(icon('star'), '我的收藏');
   head.append(h, el('span', `${marks.length} 節`, 'cnt'));
   nodes.push(head);
+  const t = resumeTarget();
+  if (t) {
+    const go = el('button', '', 'go fgo'), goic = el('span', '', 'goic'), got = el('span', '', 'got');
+    goic.append(icon('play'));
+    got.append(el('span', '繼續閱讀', 'go-main'), el('span', `${NAMES[t.book - 1]} ${t.chap}:${t.verse}${t.at ? ' ・ ' + relTime(t.at) : ''}`, 'go-sub'));
+    go.append(goic, got, icon('chevR', 'ic goc'));
+    go.onclick = () => { pos = {book: t.book, chap: t.chap}; show(t.verse, {resume: true}) };
+    nodes.push(go);
+  }
   if (!marks.length) nodes.push(el('p', '還沒有收藏。長按（手機）或按右鍵（電腦）任一節經文，選「收藏」就會出現在這裡。', 'empty'));
   else {
     nodes.push(el('div', '依聖經章節順序排列（舊約 → 新約）', 'fsub'));
