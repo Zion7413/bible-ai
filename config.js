@@ -8,5 +8,4 @@ export const recaptchaSiteKey = '';
 // export const workerUrl = 'https://ai-bible.你的子網域.workers.dev';
 // 留空則回到「每人自貼金鑰」模式。
 // 收藏同步也會用同一個 Worker（POST  workerUrl + '/sync'），需要在 Worker 綁定 KV 名稱空間 SYNC（見 README.txt）。
-export const workerUrl = 'https://bible-ai.syshiu7413.workers.dev
-';
+export const workerUrl = 'https://bible-ai.syshiu7413.workers.dev';
