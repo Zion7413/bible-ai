@@ -55,7 +55,7 @@ header .search button{border:0;background:var(--soft);color:var(--od);font-size:
 .sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0;margin:0 2px;background:none}
 .sw.cur{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
 .swpick{width:32px;height:28px;padding:0;border:1px solid var(--line);background:none;vertical-align:top;margin-left:4px;border-radius:7px}
-#key{justify-self:start}
+#key,#syncbtn{justify-self:start}
 
 /* 版面 */
 main{display:block}
@@ -179,6 +179,18 @@ h3.group{color:var(--od);font-size:calc(14.5px * var(--k,1));font-weight:700;mar
 .tile.pin{grid-column:1/-1;background:var(--soft);border-color:var(--softline);color:var(--od)}
 .sheet img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
 .sheet .hint{font-size:13px;color:var(--muted);margin:8px 0 12px}
+/* 收藏同步視窗 */
+.syncbox{display:grid;gap:10px}
+.syncbox .hint{margin:0;line-height:1.7}
+.syncbox .solid{width:100%;padding:9px 14px;border-radius:12px;font-weight:700}
+.syncbox .syncinput{width:100%;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 12px;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.syncbox .syncinput:focus{outline:2px solid var(--od);outline-offset:-1px}
+.syncbox .syncor{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+.synccode{font-size:20px;font-weight:700;letter-spacing:.08em;text-align:center;color:var(--od);background:var(--soft);border:1px solid var(--softline);border-radius:12px;padding:12px 6px;user-select:all;-webkit-user-select:all;word-break:break-all}
+.syncstat{font-size:13px;color:var(--muted);margin:0;text-align:center}
+.syncrow{display:flex;gap:8px}
+.syncrow button{flex:1;padding:9px 8px;border-radius:12px}
+.syncbox .linkbtn{justify-self:center;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:4px 8px}
 </style>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="i-chevL" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
@@ -208,6 +220,7 @@ h3.group{color:var(--od);font-size:calc(14.5px * var(--k,1));font-weight:700;mar
   <div><span>字體</span><button id="smaller" aria-label="縮小字體" title="字體縮小（經文與目錄）">A−</button><button id="bigger" aria-label="放大字體" title="字體放大（經文與目錄）">A+</button></div>
   <div><span>背景</span><button data-theme="light">白色</button><button data-theme="sepia">護眼</button><button data-theme="dark">夜間</button></div>
   <div><span>主題色</span><span id="swatches"></span></div>
+  <button id="syncbtn">收藏同步</button>
   <button id="key" hidden>設定 API 金鑰</button>
 </div>
 <main id="text"></main>
@@ -425,9 +438,175 @@ async function explain(ctx, n, t, box, fresh) {
 }
 // 收藏：依聖經章節順序（書卷 → 章 → 節）排列
 const cmpMark = (a, b) => { const A = a.id.split(':').map(Number), B = b.id.split(':').map(Number); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
-let marks = [];
-try { marks = JSON.parse(local.get('marks') || '[]') } catch {}
-marks.sort(cmpMark);
+// markLog 是收藏的完整紀錄：{id, t, at} 為收藏、{id, at, del:1} 為刪除墓碑（讓其他裝置也能同步刪除）
+// marks 是由 markLog 推導出的目前收藏清單（畫面用）
+const LOG_KEY = 'markLog', cmpId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+let markLog = [], marks = [], logRev = 0;
+function mergeLog(a, b) {
+  const m = new Map();
+  for (const it of [...a, ...b]) {
+    if (!it || typeof it.id != 'string') continue;
+    const at = +it.at || 0, cur = it.del ? {id: it.id, at, del: 1} : {id: it.id, at, t: String(it.t || '')};
+    const old = m.get(it.id);
+    if (!old || at > old.at || (at === old.at && cur.del && !old.del)) m.set(it.id, cur);
+  }
+  return [...m.values()].sort(cmpId);
+}
+function loadLog() {
+  let list = null;
+  try { list = JSON.parse(local.get(LOG_KEY) || 'null') } catch {}
+  if (Array.isArray(list)) markLog = mergeLog(list, []);
+  else {
+    // 舊版只有 marks（{id, t}）：轉成新格式，at = 0 代表舊資料
+    let old = [];
+    try { old = JSON.parse(local.get('marks') || '[]') } catch {}
+    markLog = Array.isArray(old) ? mergeLog(old.filter(m => m && m.id).map(m => ({id: m.id, t: String(m.t || ''), at: 0})), []) : [];
+  }
+}
+function saveLog() { local.set(LOG_KEY, JSON.stringify(markLog)); }
+function deriveMarks() {
+  marks = markLog.filter(m => !m.del).map(m => ({id: m.id, t: m.t || '', at: m.at || 0})).sort(cmpMark);
+}
+loadLog(); deriveMarks();
+
+// 收藏同步：透過 Cloudflare Worker 的 POST /sync（Cloudflare KV）在裝置間合併收藏
+const syncEndpoint = workerUrl ? workerUrl.replace(/\/+$/, '') + '/sync' : '';
+const normCode = c => String(c || '').replace(/[\s-]/g, '').toUpperCase();
+const prettyCode = c => normCode(c).replace(/(.{4})(?=.)/g, '$1-');
+let syncCode = normCode(local.get('sync')), syncBusy = false, syncAgain = false, syncState = '';
+let pushTimer = 0, retryTimer = 0, retryDelay = 0, lastSyncAt = +local.get('syncAt') || 0;
+
+function genSyncCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 去掉容易看錯的 0/O、1/I
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  return [...a].map(x => chars[x % chars.length]).join('').match(/.{4}/g).join('-');
+}
+function syncStatusText() {
+  if (!syncEndpoint) return '尚未設定 Worker 網址';
+  if (!syncCode) return '未啟用';
+  if (syncState == 'busy') return '同步中…';
+  if (syncState == 'offline' || !navigator.onLine) return '目前離線，恢復連線後會自動同步';
+  if (syncState == 'error') return '同步失敗，稍後會自動重試';
+  return lastSyncAt ? '已同步 · ' + relTime(lastSyncAt) : '已啟用';
+}
+function paintSyncUI() {
+  const b = $('syncbtn');
+  if (!b) return;
+  const label = !syncCode ? '收藏同步' : syncState == 'ok' ? '收藏同步：已同步' : syncState == 'busy' ? '收藏同步：同步中…'
+    : syncState == 'offline' ? '收藏同步：離線' : syncState == 'error' ? '收藏同步：待重試' : '收藏同步：已啟用';
+  b.textContent = label;
+}
+// 套用 Worker 回傳的合併結果；有變動才寫回本機
+function applyMerged(remote) {
+  const before = JSON.stringify(markLog), merged = mergeLog(markLog, remote);
+  if (JSON.stringify(merged) === before) return false;
+  markLog = merged; saveLog(); deriveMarks();
+  return true;
+}
+// 其他裝置改了收藏：重畫星號；若正停在「我的收藏」頁就原地重畫
+function refreshAfterSync() {
+  updatePins();
+  if ($('favs').classList.contains('on') && !sel) { const y = scrollY; favorites(); scrollTo(0, y) }
+  paintSyncUI();
+}
+function schedulePush(ms = 1500) {
+  if (!syncCode || !syncEndpoint) return;
+  clearTimeout(pushTimer); pushTimer = setTimeout(() => { pushTimer = 0; syncNow() }, ms);
+}
+function scheduleRetry() {
+  if (!syncCode || !syncEndpoint) return;
+  clearTimeout(retryTimer);
+  retryDelay = Math.min(300000, retryDelay ? retryDelay * 2 : 5000);
+  retryTimer = setTimeout(() => { retryTimer = 0; syncNow() }, retryDelay);
+}
+async function syncNow() {
+  if (!syncCode || !syncEndpoint) return false;
+  if (!navigator.onLine) { syncState = 'offline'; paintSyncUI(); return false }
+  if (syncBusy) { syncAgain = true; return false }
+  const code = syncCode, rev = logRev;
+  syncBusy = true; syncState = 'busy'; paintSyncUI();
+  let data = null;
+  try {
+    const r = await fetch(syncEndpoint, {method: 'POST', signal: AbortSignal.timeout(15000), headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code, items: markLog})});
+    data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.error?.message || ('HTTP ' + r.status)), {status: r.status});
+    if (!Array.isArray(data.items)) throw new Error('回傳格式錯誤');
+  } catch {
+    syncBusy = false; syncAgain = false;
+    if (code === syncCode) { syncState = navigator.onLine ? 'error' : 'offline'; paintSyncUI(); scheduleRetry() }
+    return false;
+  }
+  syncBusy = false;
+  if (code !== syncCode) return false; // 等待期間已停用或更換同步碼
+  retryDelay = 0; clearTimeout(retryTimer);
+  const changed = applyMerged(data.items);
+  lastSyncAt = Date.now(); local.set('syncAt', String(lastSyncAt));
+  syncState = 'ok'; paintSyncUI();
+  if (changed) { refreshAfterSync(); toast('收藏已同步') }
+  if (syncAgain || logRev !== rev) { syncAgain = false; schedulePush(0) }
+  return true;
+}
+function enableSync(code) {
+  syncCode = normCode(code); local.set('sync', syncCode); local.set('syncAt', '');
+  lastSyncAt = 0; retryDelay = 0; syncState = ''; syncAgain = false;
+  clearTimeout(pushTimer); clearTimeout(retryTimer);
+  saveLog(); paintSyncUI(); return syncNow();
+}
+function disableSync() {
+  syncCode = ''; local.set('sync', ''); local.set('syncAt', '');
+  lastSyncAt = 0; retryDelay = 0; syncState = ''; syncAgain = false;
+  clearTimeout(pushTimer); clearTimeout(retryTimer);
+  paintSyncUI();
+}
+function openSync() {
+  $('panel').hidden = true;
+  let close;
+  const top = el('div', '', 'top'), x = button('', () => close(), 'x');
+  x.append(icon('x')); x.setAttribute('aria-label', '關閉');
+  top.append(el('span', '收藏同步'), x);
+  const box = el('div', '', 'syncbox');
+  const draw = () => {
+    box.replaceChildren();
+    if (!syncEndpoint) {
+      box.append(el('p', '尚未設定 Worker 網址（config.js 的 workerUrl），目前無法同步收藏。', 'hint'));
+      return;
+    }
+    if (syncCode) {
+      box.append(el('p', '這台裝置已啟用收藏同步。在另一台裝置的「收藏同步」輸入同一組同步碼，兩邊的收藏就會自動合併。', 'hint'));
+      box.append(el('div', prettyCode(syncCode), 'synccode'));
+      const row = el('div', '', 'syncrow');
+      row.append(button('複製同步碼', () => copyText(prettyCode(syncCode)), 'solid'), button('立即同步', async () => { await syncNow(); while (syncBusy) await wait(300); draw() }));
+      box.append(row, el('p', syncStatusText(), 'syncstat'));
+      box.append(button('停用這台裝置的同步', () => { disableSync(); close(); toast('已停用這台裝置的收藏同步') }, 'linkbtn'));
+    } else {
+      box.append(el('p', '在手機和電腦輸入同一組同步碼，收藏就會自動同步。第一次使用請按「產生同步碼」，再到另一台裝置輸入同一組碼。', 'hint'));
+      const gen = button('產生同步碼並啟用', async () => { const p = enableSync(genSyncCode()); draw(); await p; draw() }, 'solid');
+      const input = document.createElement('input');
+      input.type = 'text'; input.className = 'syncinput'; input.placeholder = 'ABCD-EFGH-JKLM-NPQR';
+      input.autocomplete = 'off'; input.autocapitalize = 'characters'; input.spellcheck = false; input.setAttribute('aria-label', '同步碼');
+      const enter = () => {
+        const c = normCode(input.value);
+        if (!/^[A-Z0-9]{8,64}$/.test(c)) return toast('同步碼需為 8 碼以上的英文字母或數字');
+        enableSync(c); close(); toast('已啟用收藏同步');
+      };
+      input.addEventListener('keydown', e => { if (e.key == 'Enter') enter() });
+      box.append(gen, el('div', '或輸入另一台裝置的同步碼', 'syncor'), input, button('啟用同步', enter, 'solid'));
+    }
+  };
+  close = modal([top, box]);
+  draw();
+}
+addEventListener('online', () => { if (syncCode) { clearTimeout(retryTimer); retryDelay = 0; syncNow() } });
+addEventListener('offline', () => { if (syncCode) { syncState = 'offline'; paintSyncUI() } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState == 'visible' && syncCode && Date.now() - lastSyncAt > 5000) syncNow();
+});
+setInterval(() => { if (document.visibilityState == 'visible' && syncCode && !syncBusy) syncNow() }, 60000);
+addEventListener('storage', e => {
+  if (e.key == LOG_KEY) { loadLog(); deriveMarks(); refreshAfterSync() }
+  else if (e.key == 'sync') { syncCode = normCode(local.get('sync')); paintSyncUI() }
+});
 function toast(m) {
   $('toast').textContent = m; $('toast').hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 1800);
@@ -638,8 +817,10 @@ function row(ctx, [n, t, heading]) {
     explain(ctx, n, t, box); box.scrollIntoView({block: 'nearest'});
   };
   const toggleMark = () => {
-    marks = saved() ? marks.filter(m => m.id != id) : [...marks, {id, t}].sort(cmpMark);
-    local.set('marks', JSON.stringify(marks)); paint(); toast(saved() ? '已收藏' : '已取消收藏');
+    // 同一節的操作時間一定比先前紀錄新（即使裝置時鐘稍慢），避免被舊資料蓋回去
+    const prev = markLog.find(m => m.id == id), at = Math.max(Date.now(), (prev?.at || 0) + 1);
+    markLog = markLog.filter(m => m.id != id).concat(saved() ? {id, at, del: 1} : {id, at, t}).sort(cmpId);
+    saveLog(); deriveMarks(); logRev++; paint(); toast(saved() ? '已收藏' : '已取消收藏'); schedulePush();
   };
   div.id = 'v' + n; rowEls[n] = div; paintRow[n] = paint;
   if (t == MERGED) body.classList.add('merged');
@@ -924,6 +1105,9 @@ $('key').hidden = true;
 }
 if (workerUrl) $('key').textContent = '輸入通行碼';
 $('key').onclick = askKey;
+$('syncbtn').onclick = openSync;
+paintSyncUI();
+if (syncCode) syncNow();
 if (boot) show(boot.verse, {resume: true}); else show();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
