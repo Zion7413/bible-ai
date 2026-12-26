@@ -89,6 +89,11 @@ details.quick .chaps{margin:2px 0 10px}
 .verse{border-bottom:1px solid var(--line);font-size:var(--size,18px)}
 .v{display:flex;gap:10px;padding:12px 2px;cursor:pointer;align-items:flex-start}
 .v b{color:var(--ref);min-width:3.4em;flex:none;font-weight:600;font-size:.78em;padding-top:.35em;letter-spacing:0;-webkit-user-select:none;user-select:none}
+.v b .num{display:inline-block;padding:2px 5px;margin:-2px 0 -2px -5px;border-radius:8px;transition:background .15s,color .15s}
+@media(hover:hover){.v b:hover .num{background:var(--soft)}}
+.v b.ai-open .num{background:var(--cta);color:#fff}
+.v b.ai-open .num::after{content:'▴';font-size:.72em;margin-left:2px;letter-spacing:0}
+.v b.ai-open:hover .num{background:var(--cta)}
 .body{flex:1;min-width:0;letter-spacing:.01em;line-height:1.9}
 @media(hover:hover){.v:hover{background:var(--field)}}
 .merged{color:var(--muted);font-style:italic}
@@ -150,9 +155,16 @@ body.selecting #bar,body.selecting .up{display:none}
 .goic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none}
 .goic .ic{width:18px;height:18px;fill:currentColor;stroke:none}
 .got{flex:1;display:flex;flex-direction:column;min-width:0}
-.go-main{font-size:calc(20px * var(--k,1));font-weight:700;line-height:1.45}
+.go-main{font-size:calc(20px * var(--k,1));font-weight:700;line-height:1.45;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .go-sub{font-size:calc(14px * var(--k,1));opacity:.94;line-height:1.55}
 .go .goc{width:20px;height:20px;opacity:.9}
+/* 上次閱讀（主要）／已記住的地方（次要）：與目錄的 .go 同尺寸 */
+.go.alt{margin-top:10px;background:var(--soft);color:var(--od);border:1.5px solid var(--o);box-shadow:none}
+.go.alt .goic{background:rgba(255,161,0,.16)}
+.go.alt .goic .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9}
+.go.alt .go-sub{opacity:.82}
+.go-tag{font-size:calc(11px * var(--k,1));font-weight:700;line-height:1.6;padding:0 8px;border-radius:10px;background:var(--soft);color:var(--od);border:1px solid var(--softline);letter-spacing:0}
+.go .go-tag{background:rgba(255,255,255,.22);color:#fff;border-color:transparent}
 .go-note{font-size:calc(13.5px * var(--k,1));color:var(--muted);margin:9px 2px 0;line-height:1.65}
 .sechead{display:flex;align-items:center;gap:7px;margin:20px 0 11px;font-size:calc(16px * var(--k,1));font-weight:700;color:var(--od);letter-spacing:.04em}
 .sechead .ic{width:18px;height:18px}
@@ -632,14 +644,17 @@ function getPin() {
   } catch {}
   return null;
 }
+function autoTarget() {
+  if (auto && auto.b >= 1 && auto.b <= 66 && auto.c >= 1) {
+    const chap = Math.min(auto.c, CHAPS[auto.b - 1]);
+    return {book: auto.b, chap, verse: Math.max(1, auto.v || 1), at: auto.at || 0};
+  }
+  return null;
+}
 function resumeTarget() {
   const p = getPin();
   if (p) return {book: p.b, chap: p.c, verse: p.v, at: p.at || 0, manual: true};
-  if (auto && auto.b >= 1 && auto.b <= 66 && auto.c >= 1) {
-    const chap = Math.min(auto.c, CHAPS[auto.b - 1]);
-    return {book: auto.b, chap, verse: Math.max(1, auto.v || 1), at: auto.at || 0, manual: false};
-  }
-  return null;
+  return autoTarget();
 }
 const savePos = (b, c, v, at = Date.now()) => { auto = {b, c, v, at}; local.set('pos', JSON.stringify(auto)); };
 function savePin(b, c, v) {
@@ -657,9 +672,13 @@ function relTime(at) {
   const d = new Date(at); return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
 }
 
-let sel = null, cur = null, openBox = null, lastTouch = 0;
+let sel = null, cur = null, openBox = null, openRef = null, lastTouch = 0;
 // 同一時間只保留一節的 AI 解經，換到別節就收起上一節
-function closeOpen() { if (openBox) { openBox.hidden = true; openBox = null } }
+function closeOpen() {
+  if (!openBox) return;
+  openBox.hidden = true; openRef?.classList.remove('ai-open');
+  openBox = null; openRef = null;
+}
 const rowEls = {}, paintRow = {};
 // 目前讀到的節：以畫面中線為準；在章首算第 1 節、捲到底算最後一節
 function readVerse() {
@@ -819,7 +838,8 @@ function row(ctx, [n, t, heading]) {
   };
   const doAI = () => {
     if (t == MERGED) return toast('這節併於上節，請看上一節的解經');
-    closeOpen(); box.hidden = false; openBox = box;
+    if (!box.hidden) { closeOpen(); return }          // 再點同一節號 → 收起
+    closeOpen(); box.hidden = false; openBox = box; openRef = ref; ref.classList.add('ai-open');
     explain(ctx, n, t, box); box.scrollIntoView({block: 'nearest'});
   };
   const toggleMark = () => {
@@ -832,9 +852,9 @@ function row(ctx, [n, t, heading]) {
   if (t == MERGED) body.classList.add('merged');
   if (ctx.resume === n) { div.classList.add('resumed'); body.append(el('span', '▶ 從這裡繼續', 'cont')); }
   body.append(t);
-  const ref = el('b', ctx.chap + ':' + n);
+  const ref = el('b'), num = el('span', ctx.chap + ':' + n, 'num');
   sm.style.display = pm.style.display = 'none';
-  ref.append(sm, pm);
+  ref.append(num, sm, pm);
   ref.setAttribute('role', 'button'); ref.setAttribute('aria-label', '解經 ' + ctx.chap + ':' + n);
   ref.onclick = e => { if (sel) return; e.stopPropagation(); if (longFired) { longFired = false; return } doAI() };
   p.append(el('span', '', 'chk'), ref, body);
@@ -866,7 +886,7 @@ function row(ctx, [n, t, heading]) {
   p.onclick = () => {
     if (longFired) { longFired = false; return }
     if (sel) return toggleSel(n);
-    if (!box.hidden) { box.hidden = true; if (openBox === box) openBox = null; return }
+    if (!box.hidden) { box.hidden = true; ref.classList.remove('ai-open'); if (openBox === box) { openBox = null; openRef = null } return }
     closeOpen();
   };
   if (heading) div.prepend(el('div', heading, 'sect'));
@@ -896,7 +916,7 @@ function clean(raw) {
 }
 let seq = 0, lockV = 0, lockY = 0;
 async function show(focus, opts = {}) {
-  const {book, chap} = pos, mine = ++seq, resume = !!opts.resume;
+  const {book, chap} = pos, mine = ++seq, resume = opts.resume || '';
   selectEnd(); closeOpen(); openBox = null; cur = null; lockV = 0;
   for (const k in rowEls) delete rowEls[k];
   for (const k in paintRow) delete paintRow[k];
@@ -914,7 +934,7 @@ async function show(focus, opts = {}) {
   const head = [];
   if (resume && focus) {
     const banner = el('div', '', 'banner'), bs = el('span');
-    bs.append('已回到上次讀到的地方：', el('b', `${NAMES[book - 1]} ${chap}:${focus}`));
+    bs.append(resume == 'pin' ? '已回到記住的地方：' : '已回到上次讀到的地方：', el('b', `${NAMES[book - 1]} ${chap}:${focus}`));
     banner.append(bs, button('回到章首', () => scrollTo({top: 0, behavior: 'smooth'})));
     head.push(banner);
   }
@@ -934,7 +954,7 @@ async function show(focus, opts = {}) {
   }
   if (verses) verses = verses.map(([n, t]) => { const c = clean(t); return [n, c.text, c.heading] });
   if (mine != seq) return;
-  cur = {book, chap, verses, ver: myVer, resume: resume ? focus : 0};
+  cur = {book, chap, verses, ver: myVer, resume: resume ? focus : 0};   // resume: 'auto' | 'pin' | ''
   $('text').replaceChildren(...head, ...(verses ? verses.map(v => row(cur, v)) : [el('p', `「${verName()}」這一章下載失敗，可能是網路問題，或該譯本目前無法取得。可到「設定」改回其他譯本。`, 'err')]));
   for (const k in paintRow) paintRow[k]();
   savePos(book, chap, focus || 1);
@@ -942,7 +962,7 @@ async function show(focus, opts = {}) {
     $('v' + focus)?.scrollIntoView({block: 'center'});
     lockV = focus; lockY = scrollY;   // 定位後先鎖住，避免程式捲動被誤記成別的節
   }
-  if (resume && focus) toast(`已回到上次讀到的地方：${NAMES[book - 1]} ${chap}:${focus}`);
+  if (resume && focus) toast(`${resume == 'pin' ? '已回到記住的地方' : '已回到上次讀到的地方'}：${NAMES[book - 1]} ${chap}:${focus}`);
 }
 const GROUPS = [['摩西五經', 1, 5], ['歷史', 6, 17], ['詩歌', 18, 22], ['大先知書', 23, 27], ['小先知書', 28, 39],
   ['歷史.四福音', 40, 43], ['歷史', 44, 44], ['保羅書信', 45, 57], ['一般書信', 58, 65], ['異象', 66, 66]];
@@ -984,16 +1004,45 @@ function page(nodes, wide) {
 }
 const secHead = (ic, text) => { const d = el('div', '', 'sechead'); d.append(icon(ic), text); return d };
 $('find').onsubmit = e => { e.preventDefault(); const q = e.target.elements[0].value.trim(); if (q) { e.target.elements[0].blur(); search(q) } };
+// 目錄／收藏／搜尋頁上方：「上次閱讀」（自動）與「已記住的地方」（手動）
+function resumeCards(out, fgo) {
+  const a = autoTarget(), p = getPin();
+  const same = !!(a && p && a.book == p.b && a.chap == p.c && a.verse == p.v);
+  const ref = t => `${NAMES[t.book - 1]} ${t.chap}:${t.verse}${t.at ? ' ・ ' + relTime(t.at) : ''}`;
+  const add = (main, t, ic, alt, tag, kind) => {
+    const go = el('button', '', 'go' + (alt ? ' alt' : '') + (fgo ? ' fgo' : ''));
+    const goic = el('span', '', 'goic'), got = el('span', '', 'got');
+    goic.append(icon(ic));
+    const m = el('span', '', 'go-main'); m.append(main);
+    if (tag) m.append(el('span', tag, 'go-tag'));
+    got.append(m, el('span', ref(t), 'go-sub'));
+    go.append(goic, got, icon('chevR', 'ic goc'));
+    go.onclick = () => { pos = {book: t.book, chap: t.chap}; show(t.verse, {resume: kind}) };
+    out.push(go);
+  };
+  if (a) {
+    add('上次閱讀', a, 'play', false, same ? '已記住' : '', 'auto');
+    if (same) {
+      out.push(el('p', '目前讀的地方就是你「記住這裡」的地方。', 'go-note'));
+    } else if (p) {
+      add('已記住的地方', {book: p.b, chap: p.c, verse: p.v, at: p.at || 0}, 'pin', true, '', 'pin');
+      out.push(el('p', '「上次閱讀」自動跟著你讀到哪裡；「記住這裡」固定不動。兩者分開，互不影響。', 'go-note'));
+    } else {
+      out.push(el('p', '自動記住你最後讀到的地方；按「記住這裡」還會另外固定一個位置。', 'go-note'));
+    }
+    return;
+  }
+  if (p) {
+    add('已記住的地方', {book: p.b, chap: p.c, verse: p.v, at: p.at || 0}, 'pin', true, '', 'pin');
+    return;
+  }
+  add('開始閱讀', {book: pos.book, chap: pos.chap, verse: 1, at: 0}, 'play', false, '', '');
+  out.push(el('p', '讀過之後，這裡會自動顯示「上次閱讀」；按「記住這裡」還會另外記住一個固定位置。', 'go-note'));
+}
 function contents() {
   const cols = el('div', '', 'cols'), main = el('div'), side = el('div', '', 'side');
-  const t = resumeTarget();
-  const go = el('button', '', 'go'), goic = el('span', '', 'goic'), got = el('span', '', 'got');
-  goic.append(icon('play'));
-  got.append(el('span', t ? '繼續閱讀' : '開始閱讀', 'go-main'), el('span', t ? `${NAMES[t.book - 1]} ${t.chap}:${t.verse}${t.at ? ' ・ ' + relTime(t.at) : ''}` : `${NAMES[pos.book - 1]} 第${pos.chap}章`, 'go-sub'));
-  go.append(goic, got, icon('chevR', 'ic goc'));
-  go.onclick = t ? () => { pos = {book: t.book, chap: t.chap}; show(t.verse, {resume: true}) } : () => show();
-  main.append(go, el('p', '還沒按過「記住這裡」時，會自動記住上次讀到的章節與節數；按了就會固定在那裡，直到你再按一次。', 'go-note'),
-    secHead('book', '新約聖經'), books(40, 66), secHead('book', '舊約聖經'), books(1, 39));
+  const cards = []; resumeCards(cards);
+  main.append(...cards, secHead('book', '新約聖經'), books(40, 66), secHead('book', '舊約聖經'), books(1, 39));
   side.append(secHead('book', '快速導覽'), ...GROUPS.flatMap(([name, from, to]) => [el('h3', name, 'group'), books(from, to, true)]));
   cols.append(main, side);
   page([cols], true); setBar('menu');
@@ -1003,15 +1052,7 @@ function favorites() {
   h.append(icon('star'), '我的收藏');
   head.append(h, el('span', `${marks.length} 節`, 'cnt'));
   nodes.push(head);
-  const t = resumeTarget();
-  if (t) {
-    const go = el('button', '', 'go fgo'), goic = el('span', '', 'goic'), got = el('span', '', 'got');
-    goic.append(icon('play'));
-    got.append(el('span', '繼續閱讀', 'go-main'), el('span', `${NAMES[t.book - 1]} ${t.chap}:${t.verse}${t.at ? ' ・ ' + relTime(t.at) : ''}`, 'go-sub'));
-    go.append(goic, got, icon('chevR', 'ic goc'));
-    go.onclick = () => { pos = {book: t.book, chap: t.chap}; show(t.verse, {resume: true}) };
-    nodes.push(go);
-  }
+  resumeCards(nodes, true);
   if (!marks.length) nodes.push(el('p', '還沒有收藏。長按（手機）或按右鍵（電腦）任一節經文，選「收藏」就會出現在這裡。', 'empty'));
   else {
     nodes.push(el('div', '依聖經章節順序排列（舊約 → 新約）', 'fsub'));
@@ -1029,7 +1070,8 @@ function favorites() {
   page(nodes); setBar('favs');
 }
 async function search(q) {
-  page([el('h1', `搜尋：${q}`), el('p', '搜尋中…', 'loading')]);
+  const cards = () => { const c = []; resumeCards(c); return c };
+  page([el('h1', `搜尋：${q}`), ...cards(), el('p', '搜尋中…', 'loading')]);
   const mine = seq;
   try {
     const query = new URLSearchParams({VERSION: ver, q, orig: 0, RANGE: 0, limit: 100, gb: 0});
@@ -1042,9 +1084,9 @@ async function search(q) {
       d.onclick = () => { pos = {book, chap: +x.chap}; show(+x.sec) };
       return d;
     });
-    page([el('h1', `搜尋：${q}`), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文', 'loading'), ...rows]);
+    page([el('h1', `搜尋：${q}`), ...cards(), el('p', hits.length ? `顯示 ${hits.length} 筆（最多 100 筆）` : '找不到符合的經文', 'loading'), ...rows]);
   } catch {
-    if (mine == seq) page([el('h1', `搜尋：${q}`), el('p', '搜尋失敗，請檢查網路後再試。', 'loading')]);
+    if (mine == seq) page([el('h1', `搜尋：${q}`), ...cards(), el('p', '搜尋失敗，請檢查網路後再試。', 'loading')]);
   }
 }
 function step(d) {
@@ -1062,7 +1104,7 @@ function resize(d) {
   $('text').style.setProperty('--k', Math.min(1.25, Math.max(0.9, size / 18)).toFixed(3));
   local.set('size', size);
 }
-const boot = resumeTarget();
+const boot = autoTarget() || resumeTarget();
 let pos = boot ? {book: boot.book, chap: boot.chap} : {book: 40, chap: 1};
 $('menu').onclick = contents;
 $('favs').onclick = favorites;
@@ -1101,6 +1143,10 @@ $('text').addEventListener('touchend', e => {
   const x = e.changedTouches[0].clientX - touch.clientX, y = e.changedTouches[0].clientY - touch.clientY;
   if (Math.abs(x) > 80 && Math.abs(x) > 2 * Math.abs(y)) { const b = $(x < 0 ? 'next' : 'prev'); if (!b.disabled) b.click() }
 });
+// 點解經框與節號以外的地方（標題、空白等）也收起解經；點框內不影響
+document.addEventListener('click', e => {
+  if (openBox && !e.target.closest('.box, .v b')) closeOpen();
+});
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('top').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
@@ -1123,7 +1169,7 @@ $('key').onclick = askKey;
 $('syncbtn').onclick = openSync;
 paintSyncUI();
 if (syncCode) syncNow();
-if (boot) show(boot.verse, {resume: true}); else show();
+if (boot) show(boot.verse, {resume: boot.manual ? 'pin' : 'auto'}); else show();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </html>
